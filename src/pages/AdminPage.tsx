@@ -474,7 +474,7 @@ export function AdminPage() {
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="mt-2 inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
+                  className="mt-2 inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     {editingBook ? 'save' : 'upload_file'}

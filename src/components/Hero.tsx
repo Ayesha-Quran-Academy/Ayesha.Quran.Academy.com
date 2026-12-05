@@ -1,7 +1,10 @@
 import { WHATSAPP_URL } from '../data/academyData';
+import { useRouter } from '../lib/router';
 import { KaabaBackdrop } from './AcademyMedia';
 
 export function Hero() {
+  const { hrefFor, navigateToSection } = useRouter();
+
   return (
     <section className="relative overflow-hidden bg-brand-dark-green text-light-on-primary">
       <KaabaBackdrop mode="hero" />
@@ -40,7 +43,11 @@ export function Hero() {
           </p>
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4 pt-2">
             <a
-              href="#contact"
+              href={hrefFor('/#contact')}
+              onClick={(e) => {
+                e.preventDefault();
+                navigateToSection('contact');
+              }}
               className="inline-flex items-center justify-center min-h-[48px] lg:min-h-[44px] w-full sm:w-auto px-6 py-3 lg:py-2.5 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-opacity duration-state-change whitespace-nowrap"
             >
               Book your free 3-day trial

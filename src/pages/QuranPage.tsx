@@ -592,8 +592,8 @@ export function QuranPage() {
                   <p
                     dir="rtl"
                     lang="ar"
-                    style={{ fontSize: `${fontSize}px`, lineHeight: 2.15 }}
-                    className="font-quran text-right text-light-on-surface-card dark:text-dark-on-surface-card"
+                    style={{ fontSize: `${fontSize}px`, lineHeight: 2.2 }}
+                    className="font-quran text-right text-dark-on-surface-card"
                   >
                     <TajweedText markup={verse.text_uthmani_tajweed} />
                   </p>
@@ -603,7 +603,7 @@ export function QuranPage() {
                     <p
                       dir="rtl"
                       lang="ur"
-                      className="font-urdu text-right text-body-lg leading-[2.2] text-light-on-surface-card/85 dark:text-dark-on-surface-card/90 pt-2 border-t border-light-outline-variant/50 dark:border-dark-outline-variant/50"
+                      className="font-urdu text-right text-[20px] leading-[2.4] py-1 text-dark-on-surface-card/95 pt-3 border-t border-dark-outline-variant/60"
                     >
                       {verse.urdu_translation}
                     </p>

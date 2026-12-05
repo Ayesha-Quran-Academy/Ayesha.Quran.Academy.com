@@ -214,8 +214,8 @@ export function ContactSection() {
                     }}
                     placeholder="Enter student's name"
                     aria-invalid={errors.studentName ? 'true' : undefined}
-                    aria-describedby="student-name-error"
-                    className="min-h-[44px] px-4 py-2.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
+                    aria-describedby={errors.studentName ? 'student-name-error' : undefined}
+                    className="min-h-[44px] px-4 py-2.5 rounded-DEFAULT bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/20"
                   />
                   {errors.studentName && (
                     <span
@@ -262,8 +262,8 @@ export function ContactSection() {
                     }}
                     placeholder="e.g. UK, USA, Pakistan"
                     aria-invalid={errors.country ? 'true' : undefined}
-                    aria-describedby="student-country-error"
-                    className="min-h-[44px] px-4 py-2.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
+                    aria-describedby={errors.country ? 'student-country-error' : undefined}
+                    className="min-h-[44px] px-4 py-2.5 rounded-DEFAULT bg-dark-surface border border-dark-outline-variant text-body-md text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/20"
                   />
                   {errors.country && (
                     <span
@@ -335,7 +335,7 @@ export function ContactSection() {
                 <div className="sm:col-span-2 pt-2">
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-2 min-h-[48px] w-full sm:w-auto px-8 py-3 rounded-DEFAULT bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer"
+                    className="inline-flex items-center justify-center gap-2 min-h-[48px] w-full sm:w-auto px-8 py-3 rounded-DEFAULT bg-brand-green border border-gold-on-dark/40 text-dark-on-surface font-label text-label-lg hover:bg-brand-dark-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-colors duration-state-change cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                       send

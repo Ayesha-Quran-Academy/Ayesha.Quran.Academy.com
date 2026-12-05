@@ -94,7 +94,7 @@ export function BookmarksPage() {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="mt-2 inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-DEFAULT bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer"
+              className="mt-2 inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg cursor-pointer"
             >
               Sign In or Sign Up
             </button>
@@ -134,7 +134,7 @@ export function BookmarksPage() {
             <button
               type="button"
               onClick={() => navigate('/library')}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 auto_stories

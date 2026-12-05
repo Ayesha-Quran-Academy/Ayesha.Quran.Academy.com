@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" width="420" height="300" fill="none">
+  <defs>
+    <linearGradient id="lidFrame" x1="40" y1="18" x2="380" y2="246" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E352F"/>
+      <stop offset="100%" stop-color="#0D1C18"/>
+    </linearGradient>
+    <linearGradient id="screenBg" x1="56" y1="30" x2="364" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E3029"/>
+      <stop offset="55%" stop-color="#0A1F1B"/>
+      <stop offset="100%" stop-color="#071714"/>
+    </linearGradient>
+    <linearGradient id="baseDeck" x1="18" y1="246" x2="402" y2="272" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#223B35"/>
+      <stop offset="50%" stop-color="#162924"/>
+      <stop offset="100%" stop-color="#0E1D19"/>
+    </linearGradient>
+    <radialGradient id="kaabaGlow" cx="0.3" cy="0.45" r="0.55">
+      <stop offset="0%" stop-color="#E8C77A" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0A1F1B" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="screenClip">
+      <rect x="54" y="28" width="312" height="206" rx="6"/>
+    </clipPath>
+  </defs>
+
+  <!-- Subtle dark ground shadow on transparent background -->
+  <ellipse cx="210" cy="276" rx="176" ry="12" fill="#040D0B" fill-opacity="0.55"/>
+
+  <!-- Laptop Lid / Outer Bezel -->
+  <rect x="42" y="16" width="336" height="230" rx="14" fill="url(#lidFrame)" stroke="#38544C" stroke-width="2"/>
+  <rect x="47" y="21" width="326" height="220" rx="10" fill="#081411"/>
+
+  <!-- Camera Dot -->
+  <circle cx="210" cy="22" r="2.2" fill="#3B5C53"/>
+
+  <!-- Screen Content: Ayesha Quran Academy Homepage (Dark Mode) -->
+  <g clip-path="url(#screenClip)">
+    <rect x="54" y="28" width="312" height="206" fill="url(#screenBg)"/>
+
+    <!-- Top Info Strip -->
+    <rect x="54" y="28" width="312" height="14" fill="#071613"/>
+    <rect x="66" y="33" width="76" height="4" rx="2" fill="#E8C77A" fill-opacity="0.8"/>
+    <rect x="292" y="33" width="60" height="4" rx="2" fill="#84B5A8" fill-opacity="0.7"/>
+
+    <!-- Navbar -->
+    <rect x="54" y="42" width="312" height="24" fill="#0E3029"/>
+    <line x1="54" y1="66" x2="366" y2="66" stroke="#2A3230" stroke-width="1"/>
+    <circle cx="71" cy="54" r="6" fill="#14473D" stroke="#E8C77A" stroke-width="1.2"/>
+    <rect x="81" y="51.5" width="64" height="5" rx="2" fill="#EAF3EE"/>
+    <rect x="172" y="52.5" width="20" height="3.5" rx="1.7" fill="#A3B0AB"/>
+    <rect x="198" y="52.5" width="24" height="3.5" rx="1.7" fill="#A3B0AB"/>
+    <rect x="228" y="52.5" width="32" height="3.5" rx="1.7" fill="#84B5A8"/>
+    <rect x="266" y="52.5" width="20" height="3.5" rx="1.7" fill="#84B5A8"/>
+    <rect x="314" y="48.5" width="40" height="11" rx="4" fill="#E8C77A"/>
+
+    <!-- Hero Section with subtle Kaaba / Islamic Geometric Glow -->
+    <rect x="54" y="66" width="312" height="110" fill="#0E3029"/>
+    <rect x="54" y="66" width="312" height="110" fill="url(#kaabaGlow)"/>
+
+    <!-- Geometric Lattice Accent -->
+    <g opacity="0.16" stroke="#E8C77A" stroke-width="0.9">
+      <polygon points="84,84 92,100 108,108 92,116 84,132 76,116 60,108 76,100"/>
+      <circle cx="84" cy="108" r="9"/>
+      <polygon points="342,140 347,150 357,155 347,160 342,170 337,160 327,155 337,150"/>
+    </g>
+
+    <!-- Bismillah & Headline (Left Column) -->
+    <text x="68" y="86" fill="#E8C77A" font-family="Georgia, serif" font-size="11" font-weight="700" direction="rtl" unicode-bidi="bidi-override">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</text>
+    <rect x="68" y="96" width="152" height="8" rx="2.5" fill="#EAF3EE"/>
+    <rect x="68" y="108" width="134" height="8" rx="2.5" fill="#EAF3EE"/>
+    <rect x="68" y="120" width="96" height="8" rx="2.5" fill="#EAF3EE" fill-opacity="0.9"/>
+
+    <!-- Hero Subtext -->
+    <rect x="68" y="135" width="144" height="4" rx="2" fill="#A3B0AB"/>
+    <rect x="68" y="143" width="122" height="4" rx="2" fill="#A3B0AB"/>
+
+    <!-- Hero CTA Buttons -->
+    <rect x="68" y="155" width="76" height="13" rx="4" fill="#E8C77A"/>
+    <rect x="78" y="160" width="56" height="3" rx="1.5" fill="#0E3029"/>
+    <rect x="150" y="155" width="60" height="13" rx="4" fill="#14473D" stroke="#E8C77A" stroke-width="1"/>
+    <rect x="160" y="160" width="40" height="3" rx="1.5" fill="#E8C77A"/>
+
+    <!-- Right Column Card: 3 Days Free Trial -->
+    <rect x="234" y="80" width="118" height="86" rx="7" fill="#0A1F1B" stroke="#E8C77A" stroke-opacity="0.4" stroke-width="1"/>
+    <circle cx="248" cy="94" r="4.5" fill="#E8C77A"/>
+    <rect x="257" y="91.5" width="64" height="5" rx="2" fill="#E8C77A"/>
+    <circle cx="248" cy="112" r="3.5" fill="#84B5A8"/>
+    <rect x="256" y="110" width="78" height="4" rx="2" fill="#EAF3EE"/>
+    <circle cx="248" cy="128" r="3.5" fill="#84B5A8"/>
+    <rect x="256" y="126" width="84" height="4" rx="2" fill="#EAF3EE"/>
+    <circle cx="248" cy="144" r="3.5" fill="#84B5A8"/>
+    <rect x="256" y="142" width="72" height="4" rx="2" fill="#EAF3EE"/>
+
+    <!-- Trust Strip -->
+    <rect x="54" y="176" width="312" height="18" fill="#0E3029"/>
+    <line x1="54" y1="194" x2="366" y2="194" stroke="#2A3230" stroke-width="1"/>
+    <rect x="68" y="183" width="54" height="4" rx="2" fill="#84B5A8"/>
+    <rect x="138" y="183" width="58" height="4" rx="2" fill="#84B5A8"/>
+    <rect x="212" y="183" width="54" height="4" rx="2" fill="#84B5A8"/>
+    <rect x="282" y="183" width="68" height="4" rx="2" fill="#84B5A8"/>
+
+    <!-- Course Cards Row Preview -->
+    <rect x="54" y="194" width="312" height="40" fill="#0A1F1B"/>
+    <rect x="68" y="201" width="90" height="26" rx="4" fill="#0E3029" stroke="#2A3230" stroke-width="1"/>
+    <rect x="75" y="207" width="46" height="4" rx="2" fill="#E8C77A"/>
+    <rect x="75" y="215" width="72" height="3.5" rx="1.7" fill="#EAF3EE" fill-opacity="0.8"/>
+
+    <rect x="165" y="201" width="90" height="26" rx="4" fill="#0E3029" stroke="#2A3230" stroke-width="1"/>
+    <rect x="172" y="207" width="52" height="4" rx="2" fill="#E8C77A"/>
+    <rect x="172" y="215" width="70" height="3.5" rx="1.7" fill="#EAF3EE" fill-opacity="0.8"/>
+
+    <rect x="262" y="201" width="90" height="26" rx="4" fill="#0E3029" stroke="#2A3230" stroke-width="1"/>
+    <rect x="269" y="207" width="44" height="4" rx="2" fill="#E8C77A"/>
+    <rect x="269" y="215" width="72" height="3.5" rx="1.7" fill="#EAF3EE" fill-opacity="0.8"/>
+  </g>
+
+  <!-- Laptop Hinge & Keyboard Deck -->
+  <path d="M16 246 H404 L392 266 C389 271 384 274 378 274 H42 C36 274 31 271 28 266 L16 246 Z" fill="url(#baseDeck)" stroke="#38544C" stroke-width="1.5"/>
+  <rect x="168" y="246" width="84" height="6" rx="3" fill="#0A1613" stroke="#2A3230" stroke-width="1"/>
+  <line x1="20" y1="264" x2="400" y2="264" stroke="#E8C77A" stroke-opacity="0.16" stroke-width="1"/>
+</svg>

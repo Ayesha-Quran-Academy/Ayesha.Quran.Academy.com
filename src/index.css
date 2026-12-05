@@ -1,29 +1,42 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  color-scheme: dark;
+  --bg-surface: #0A1F1B;
+  --bg-surface-card: #0E3029;
+  --bg-surface-muted: #14473D;
+  --text-primary: #EAF3EE;
+  --text-muted: #A3B0AB;
+  --accent-gold: #E8C77A;
+  --accent-teal: #84B5A8;
+  --border-subtle: #2A3230;
+  --error-text: #FFB4AB;
+}
+
 @theme {
-  /* Colors */
+  /* Dark-Mode-Only Palette (WCAG AA+ contrast on #0A1F1B & #0E3029) */
   --color-brand-green: #14473D;
   --color-brand-dark-green: #0E3029;
   --color-gold-on-dark: #E8C77A;
   --color-on-gold-dark: #0E3029;
-  --color-gold-on-light: #8F620D;
-  --color-on-gold-light: #FFFFFF;
+  --color-gold-on-light: #E8C77A;
+  --color-on-gold-light: #0E3029;
 
   --color-light-primary: #14473D;
-  --color-light-on-primary: #FFFFFF;
-  --color-light-secondary: #8F620D;
-  --color-light-on-secondary: #FFFFFF;
-  --color-light-surface: #F3F6F4;
-  --color-light-on-surface: #14302A;
-  --color-light-surface-card: #FFFFFF;
-  --color-light-on-surface-card: #14302A;
-  --color-light-surface-muted: #EAF3EE;
-  --color-light-on-surface-muted: #14302A;
-  --color-light-outline: #58605D;
-  --color-light-outline-variant: #DCE4E0;
-  --color-light-error: #BA1A1A;
-  --color-light-on-error: #FFFFFF;
+  --color-light-on-primary: #EAF3EE;
+  --color-light-secondary: #E8C77A;
+  --color-light-on-secondary: #0E3029;
+  --color-light-surface: #0A1F1B;
+  --color-light-on-surface: #EAF3EE;
+  --color-light-surface-card: #0E3029;
+  --color-light-on-surface-card: #EAF3EE;
+  --color-light-surface-muted: #14473D;
+  --color-light-on-surface-muted: #EAF3EE;
+  --color-light-outline: #A3B0AB;
+  --color-light-outline-variant: #2A3230;
+  --color-light-error: #FFB4AB;
+  --color-light-on-error: #410002;
 
   --color-dark-primary: #84B5A8;
   --color-dark-on-primary: #00201A;
@@ -35,7 +48,7 @@
   --color-dark-on-surface-card: #EAF3EE;
   --color-dark-surface-muted: #14473D;
   --color-dark-on-surface-muted: #EAF3EE;
-  --color-dark-outline: #8A938F;
+  --color-dark-outline: #A3B0AB;
   --color-dark-outline-variant: #2A3230;
   --color-dark-error: #FFB4AB;
   --color-dark-on-error: #410002;
@@ -97,7 +110,7 @@
   --text-headline-sm--font-weight: 700;
 
   --text-arabic-bismillah: 28px;
-  --text-arabic-bismillah--line-height: 44px;
+  --text-arabic-bismillah--line-height: 48px;
   --text-arabic-bismillah--letter-spacing: 0px;
   --text-arabic-bismillah--font-weight: 700;
 
@@ -131,6 +144,13 @@
   --transition-duration-hero-enter: 400ms;
   --ease-state-change: ease-out;
   --ease-hero-enter: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html,
+body {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  overflow-x: clip;
 }
 
 .material-symbols-outlined {
@@ -170,45 +190,21 @@
   }
 }
 
-/* Colour Tajweed Rules (WCAG AA contrast calibrated for both Light & Dark themes) */
-.tj-ghunnah { color: #16803C; }
-.dark .tj-ghunnah { color: #5BE38A; }
-
-.tj-qalaqah { color: #1D4ED8; }
-.dark .tj-qalaqah { color: #7CC4FF; }
-
-.tj-idgham { color: #7C3AED; }
-.dark .tj-idgham { color: #C4A5FF; }
-
-.tj-idgham-no-ghunnah { color: #6D28D9; }
-.dark .tj-idgham-no-ghunnah { color: #B496F7; }
-
-.tj-ikhafa { color: #DC2626; }
-.dark .tj-ikhafa { color: #FF8A80; }
-
-.tj-iqlab { color: #0284C7; }
-.dark .tj-iqlab { color: #5CE1E6; }
-
-.tj-madd-normal { color: #B45309; }
-.dark .tj-madd-normal { color: #F5B971; }
-
-.tj-madd-permissible { color: #D97706; }
-.dark .tj-madd-permissible { color: #FCD34D; }
-
-.tj-madd-obligatory { color: #9F1239; }
-.dark .tj-madd-obligatory { color: #FDA4AF; }
-
-.tj-madd-necessary { color: #881337; font-weight: 700; }
-.dark .tj-madd-necessary { color: #FB7185; font-weight: 700; }
-
-.tj-silent { color: #78827E; }
-.dark .tj-silent { color: #8A938F; }
+/* Colour Tajweed Rules (WCAG AA contrast calibrated for dark Mushaf surfaces) */
+.tj-ghunnah { color: #5BE38A; }
+.tj-qalaqah { color: #7CC4FF; }
+.tj-idgham { color: #C4A5FF; }
+.tj-idgham-no-ghunnah { color: #B496F7; }
+.tj-ikhafa { color: #FF8A80; }
+.tj-iqlab { color: #5CE1E6; }
+.tj-madd-normal { color: #F5B971; }
+.tj-madd-permissible { color: #FCD34D; }
+.tj-madd-obligatory { color: #FDA4AF; }
+.tj-madd-necessary { color: #FB7185; font-weight: 700; }
+.tj-silent { color: #9BA6A1; }
 
 .tj-end {
-  color: #8F620D;
-  font-size: 0.82em;
-  margin-inline: 0.2rem;
-}
-.dark .tj-end {
   color: #E8C77A;
+  font-size: 0.82em;
+  margin-inline: 0.25rem;
 }

@@ -211,7 +211,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="mt-1 inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
+              className="mt-1 inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
             >
               {submitting
                 ? 'Please wait...'

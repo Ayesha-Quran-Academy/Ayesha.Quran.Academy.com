@@ -7,7 +7,7 @@ import { LibraryBook } from '../types/models';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
-type ViewerTheme = 'light' | 'dark' | 'sepia';
+type ViewerTheme = 'dark' | 'sepia';
 
 interface BookViewerProps {
   book: LibraryBook;
@@ -32,7 +32,8 @@ export function BookViewer({
   const [currentPage, setCurrentPage] = useState<number>(Math.max(1, initialPage));
   const [jumpInput, setJumpInput] = useState<string>(String(Math.max(1, initialPage)));
   const [zoom, setZoom] = useState<number>(1.2);
-  const [viewerTheme, setViewerTheme] = useState<ViewerTheme>('light');
+  const [viewerTheme, setViewerTheme] = useState<ViewerTheme>('dark');
+  const [invertPdf, setInvertPdf] = useState<boolean>(true);
   const [largeTextMode, setLargeTextMode] = useState<boolean>(false);
   const [largeTextSize, setLargeTextSize] = useState<number>(22);
   const [extractedText, setExtractedText] = useState<string>('');
@@ -237,24 +238,20 @@ export function BookViewer({
   };
 
   const themeSurface =
-    viewerTheme === 'dark'
-      ? 'bg-[#0A1F1B] text-[#EAF3EE]'
-      : viewerTheme === 'sepia'
-      ? 'bg-[#F5ECD8] text-[#2E2216]'
-      : 'bg-[#F3F6F4] text-[#14302A]';
+    viewerTheme === 'sepia'
+      ? 'bg-[#211A11] text-[#EFE0C6]'
+      : 'bg-[#0A1F1B] text-[#EAF3EE]';
 
   const toolbarTheme =
-    viewerTheme === 'dark'
-      ? 'bg-[#0E3029] text-[#EAF3EE] border-[#2A3230]'
-      : viewerTheme === 'sepia'
-      ? 'bg-[#EDE0C4] text-[#2E2216] border-[#D5C39E]'
-      : 'bg-white text-[#14302A] border-[#DCE4E0]';
+    viewerTheme === 'sepia'
+      ? 'bg-[#2C2318] text-[#EFE0C6] border-[#4A3C2A]'
+      : 'bg-[#0E3029] text-[#EAF3EE] border-[#2A3230]';
 
   return (
     <div
       ref={containerRef}
       className={`${
-        classMode ? 'fixed inset-0 z-[60]' : 'rounded-lg border border-light-outline-variant dark:border-dark-outline-variant overflow-hidden'
+        classMode ? 'fixed inset-0 z-[60]' : 'rounded-lg border border-dark-outline-variant overflow-hidden'
       } flex flex-col h-full min-h-[75vh] ${themeSurface}`}
     >
       {/* Viewer Control Toolbar */}
@@ -370,21 +367,41 @@ export function BookViewer({
             </button>
           </div>
 
-          {/* Theme Switch (Light / Dark / Sepia) */}
+          {/* Dark Theme Switch (Emerald Dark / Night Sepia) */}
           <div className="flex items-center gap-1 p-1 rounded-DEFAULT border border-current/20">
-            {(['light', 'sepia', 'dark'] as ViewerTheme[]).map((t) => (
+            {(['dark', 'sepia'] as ViewerTheme[]).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setViewerTheme(t)}
                 className={`px-2.5 py-1 rounded-sm font-label text-label-sm capitalize cursor-pointer ${
-                  viewerTheme === t ? 'bg-[#14473D] text-white' : 'opacity-75 hover:opacity-100'
+                  viewerTheme === t
+                    ? 'bg-[#E8C77A] text-[#0E3029]'
+                    : 'opacity-80 hover:opacity-100'
                 }`}
               >
-                {t}
+                {t === 'sepia' ? 'Night Sepia' : 'Dark'}
               </button>
             ))}
           </div>
+
+          {book.fileType === 'pdf' && !largeTextMode && (
+            <button
+              type="button"
+              onClick={() => setInvertPdf((prev) => !prev)}
+              aria-pressed={invertPdf}
+              className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-DEFAULT border font-label text-label-sm cursor-pointer ${
+                invertPdf
+                  ? 'bg-[#14473D] text-[#EAF3EE] border-[#84B5A8]/40'
+                  : 'border-current/20 opacity-85 hover:opacity-100'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                contrast
+              </span>
+              <span>{invertPdf ? 'Night Page' : 'Original Page'}</span>
+            </button>
+          )}
 
           {/* Large-Text Option */}
           {book.fileType === 'pdf' && (
@@ -394,8 +411,8 @@ export function BookViewer({
               aria-pressed={largeTextMode}
               className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-DEFAULT border font-label text-label-sm cursor-pointer ${
                 largeTextMode
-                  ? 'bg-[#14473D] text-white border-[#14473D]'
-                  : 'border-current/20'
+                  ? 'bg-[#14473D] text-[#EAF3EE] border-[#84B5A8]/40'
+                  : 'border-current/20 opacity-85 hover:opacity-100'
               }`}
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -500,8 +517,8 @@ export function BookViewer({
             <canvas
               ref={canvasRef}
               className={`rounded-sm shadow-md max-w-full h-auto ${
-                viewerTheme === 'dark' ? 'invert hue-rotate-180 contrast-95' : ''
-              } ${viewerTheme === 'sepia' ? 'sepia-[.35] contrast-95' : ''}`}
+                invertPdf ? 'invert hue-rotate-180 contrast-95' : ''
+              } ${viewerTheme === 'sepia' ? 'sepia-[.28] contrast-95' : ''}`}
             />
           </div>
         )}

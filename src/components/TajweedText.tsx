@@ -79,11 +79,11 @@ export function TajweedText({ markup }: TajweedTextProps) {
 }
 
 export const TAJWEED_LEGEND = [
-  { label: 'Ghunna', detail: 'Nasalization (2 counts)', colorClass: 'tj-ghunnah', swatch: '#16803C' },
-  { label: 'Qalqalah', detail: 'Echoing bounce', colorClass: 'tj-qalaqah', swatch: '#1D4ED8' },
-  { label: 'Idgham', detail: 'Merging of letters', colorClass: 'tj-idgham', swatch: '#7C3AED' },
-  { label: 'Ikhfa', detail: 'Concealment (2 counts)', colorClass: 'tj-ikhafa', swatch: '#DC2626' },
-  { label: 'Iqlab', detail: 'Noon converted to Meem', colorClass: 'tj-iqlab', swatch: '#0284C7' },
-  { label: 'Madd', detail: 'Elongation (2–6 counts)', colorClass: 'tj-madd-obligatory', swatch: '#B45309' },
-  { label: 'Silent / Wasl', detail: 'Hamzatul Wasl & Laam Shamsiyyah', colorClass: 'tj-silent', swatch: '#78827E' },
+  { label: 'Ghunna', detail: 'Nasalization (2 counts)', colorClass: 'tj-ghunnah', swatch: '#5BE38A' },
+  { label: 'Qalqalah', detail: 'Echoing bounce', colorClass: 'tj-qalaqah', swatch: '#7CC4FF' },
+  { label: 'Idgham', detail: 'Merging of letters', colorClass: 'tj-idgham', swatch: '#C4A5FF' },
+  { label: 'Ikhfa', detail: 'Concealment (2 counts)', colorClass: 'tj-ikhafa', swatch: '#FF8A80' },
+  { label: 'Iqlab', detail: 'Noon converted to Meem', colorClass: 'tj-iqlab', swatch: '#5CE1E6' },
+  { label: 'Madd', detail: 'Elongation (2–6 counts)', colorClass: 'tj-madd-obligatory', swatch: '#FDA4AF' },
+  { label: 'Silent / Wasl', detail: 'Hamzatul Wasl & Laam Shamsiyyah', colorClass: 'tj-silent', swatch: '#9BA6A1' },
 ];

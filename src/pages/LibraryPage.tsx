@@ -301,7 +301,7 @@ export function LibraryPage() {
                 <button
                   type="button"
                   onClick={() => openBook(book, 1)}
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] w-full px-4 py-2 rounded-DEFAULT bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green transition-colors duration-state-change cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] w-full px-4 py-2 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green transition-colors duration-state-change cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     chrome_reader_mode
