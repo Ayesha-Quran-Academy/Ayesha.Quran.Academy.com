@@ -5,6 +5,7 @@ const BookViewer = lazy(() =>
   import('../components/BookViewer').then((m) => ({ default: m.BookViewer }))
 );
 import { fetchBooks, fetchUserProgress } from '../lib/firestoreService';
+import { filterBooks } from '../lib/libraryUtils';
 import { useRouter } from '../lib/router';
 import { BOOK_CATEGORIES, LibraryBook, ReadingProgress } from '../types/models';
 
@@ -71,20 +72,10 @@ export function LibraryPage() {
       });
   }, [authReady, user]);
 
-  const filteredBooks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return books.filter((b) => {
-      if (selectedCategory !== 'All' && b.category !== selectedCategory) return false;
-      if (selectedLanguage !== 'All' && b.language !== selectedLanguage) return false;
-      if (!q) return true;
-      return (
-        b.title.toLowerCase().includes(q) ||
-        b.author.toLowerCase().includes(q) ||
-        b.description.toLowerCase().includes(q) ||
-        b.category.toLowerCase().includes(q)
-      );
-    });
-  }, [books, searchQuery, selectedCategory, selectedLanguage]);
+  const filteredBooks = useMemo(
+    () => filterBooks(books, searchQuery, selectedCategory, selectedLanguage),
+    [books, searchQuery, selectedCategory, selectedLanguage]
+  );
 
   const openBook = (book: LibraryBook, page = 1) => {
     setActiveBook(book);

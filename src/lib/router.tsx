@@ -16,7 +16,7 @@ export type AppRoute =
   | '/admin-login'
   | '/admin';
 
-const KNOWN_ROUTES: AppRoute[] = [
+export const KNOWN_ROUTES: AppRoute[] = [
   '/library',
   '/quran',
   '/bookmarks',
@@ -36,12 +36,12 @@ interface RouterContextValue {
 
 const RouterContext = createContext<RouterContextValue | null>(null);
 
-function normalizePathname(raw: string): string {
+export function normalizePathname(raw: string): string {
   const withoutIndex = raw.replace(/\/index\.html$/i, '');
   return withoutIndex.replace(/\/+$/, '') || '/';
 }
 
-function splitBaseAndRoute(
+export function splitBaseAndRoute(
   rawPathname: string,
   fixedBasePath?: string
 ): { basePath: string; route: string } {
@@ -67,7 +67,7 @@ function splitBaseAndRoute(
     if (clean === known) {
       return { basePath: '', route: known };
     }
-    if (clean.endsWith(known) && clean.charAt(clean.length - known.length - 1) === '/') {
+    if (clean.endsWith(known)) {
       const base = clean.slice(0, clean.length - known.length).replace(/\/+$/, '');
       return { basePath: base, route: known };
     }
@@ -75,6 +75,23 @@ function splitBaseAndRoute(
 
   // Hosted under a repository subpath (e.g. https://user.github.io/repo-name/)
   return { basePath: clean, route: '/' };
+}
+
+export function buildRouteUrl(
+  basePath: string,
+  routePath: string,
+  search = '',
+  hash = ''
+): string {
+  const cleanRoute = normalizePathname(routePath);
+  const prefix = basePath || '';
+  const fullPath = cleanRoute === '/' ? `${prefix}/` : `${prefix}${cleanRoute}`;
+  return `${fullPath}${search}${hash}`;
+}
+
+export function useOptionalBasePath(): string {
+  const ctx = useContext(RouterContext);
+  return ctx?.basePath ?? '';
 }
 
 function getInitialLocation(): {

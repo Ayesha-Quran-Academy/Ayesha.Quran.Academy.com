@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 
-const CLASS_MAP: Record<string, { className: string; title: string }> = {
+export const TAJWEED_CLASS_MAP: Record<string, { className: string; title: string }> = {
   ghunnah: { className: 'tj-ghunnah', title: 'Ghunna (nasalization)' },
   qalaqah: { className: 'tj-qalaqah', title: 'Qalqalah (echoing bounce)' },
   idgham_ghunnah: { className: 'tj-idgham', title: 'Idgham with Ghunna' },
@@ -21,6 +21,12 @@ const CLASS_MAP: Record<string, { className: string; title: string }> = {
   end: { className: 'tj-end', title: 'End of Ayah' },
 };
 
+export const ALLOWED_TAJWEED_TAGS = new Set(['tajweed', 'span']);
+
+export function getTajweedClassInfo(rawClass: string) {
+  return TAJWEED_CLASS_MAP[rawClass.trim()];
+}
+
 function renderDomNode(node: ChildNode, keyPrefix: string): ReactNode {
   if (node.nodeType === Node.TEXT_NODE) {
     return node.textContent;
@@ -33,15 +39,14 @@ function renderDomNode(node: ChildNode, keyPrefix: string): ReactNode {
   const el = node as Element;
   const tag = el.tagName.toLowerCase();
 
-  if (tag !== 'tajweed' && tag !== 'span') {
+  if (!ALLOWED_TAJWEED_TAGS.has(tag)) {
     // Strip unknown tags cleanly while preserving exact text content
     return Array.from(el.childNodes).map((child, idx) =>
       renderDomNode(child, `${keyPrefix}-${idx}`)
     );
   }
 
-  const rawClass = (el.getAttribute('class') || '').trim();
-  const mapped = CLASS_MAP[rawClass];
+  const mapped = getTajweedClassInfo(el.getAttribute('class') || '');
 
   return (
     <span

@@ -1,4 +1,5 @@
 import { WHATSAPP_URL } from '../data/academyData';
+import { useOptionalBasePath } from '../lib/router';
 
 const CREDENTIALS = [
   { icon: 'location_on', label: 'Born in Punjab, raised in Lahore' },
@@ -7,12 +8,14 @@ const CREDENTIALS = [
 ];
 
 export function AboutSection() {
+  const basePath = useOptionalBasePath();
+
   return (
     <section id="about" className="py-12 lg:py-section bg-dark-surface">
       <div className="max-w-[1200px] mx-auto px-gutter-md lg:px-gutter-lg grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-12 items-center">
         <div className="lg:col-span-4 flex justify-center">
           <img
-            src="./laptop-mockup.svg"
+            src={`${basePath}/laptop-mockup.svg`}
             alt="Laptop displaying the Ayesha Quran Academy homepage in dark mode"
             width={420}
             height={300}

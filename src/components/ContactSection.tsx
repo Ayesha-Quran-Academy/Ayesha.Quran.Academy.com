@@ -6,15 +6,14 @@ import {
   WHATSAPP_URL,
   YOUTUBE_URL,
 } from '../data/academyData';
-
-interface BookingDetails {
-  studentName: string;
-  studentAge: string;
-  country: string;
-  course: string;
-  platform: string;
-  preferredTime: string;
-}
+import {
+  BookingDetails,
+  BookingValidationErrors,
+  buildWhatsAppBookingUrl,
+  buildWhatsAppMessage,
+  normalizeBookingDetails,
+  validateBookingForm,
+} from '../lib/booking';
 
 const INITIAL_FORM: BookingDetails = {
   studentName: '',
@@ -27,53 +26,22 @@ const INITIAL_FORM: BookingDetails = {
 
 export function ContactSection() {
   const [form, setForm] = useState<BookingDetails>(INITIAL_FORM);
-  const [errors, setErrors] = useState<{ studentName?: boolean; country?: boolean }>({});
+  const [errors, setErrors] = useState<BookingValidationErrors>({});
   const [submittedBooking, setSubmittedBooking] = useState<BookingDetails | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const buildWhatsAppMessage = (details: BookingDetails) => {
-    const lines = [
-      'Assalamu alaikum, I would like to book the free 3-day trial.',
-      `Student name: ${details.studentName.trim()}`,
-    ];
-    if (details.studentAge.trim()) {
-      lines.push(`Age: ${details.studentAge.trim()}`);
-    }
-    lines.push(`Country: ${details.country.trim()}`);
-    if (details.course) {
-      lines.push(`Course: ${details.course}`);
-    }
-    if (details.platform) {
-      lines.push(`Preferred platform: ${details.platform}`);
-    }
-    if (details.preferredTime.trim()) {
-      lines.push(`Preferred time: ${details.preferredTime.trim()}`);
-    }
-    return lines.join('\n');
-  };
-
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    const nameMissing = !form.studentName.trim();
-    const countryMissing = !form.country.trim();
+    const validationErrors = validateBookingForm(form);
 
-    if (nameMissing || countryMissing) {
-      setErrors({
-        studentName: nameMissing,
-        country: countryMissing,
-      });
+    if (validationErrors.studentName || validationErrors.country) {
+      setErrors(validationErrors);
       return;
     }
 
     setErrors({});
     setCopied(false);
-    setSubmittedBooking({
-      ...form,
-      studentName: form.studentName.trim(),
-      studentAge: form.studentAge.trim(),
-      country: form.country.trim(),
-      preferredTime: form.preferredTime.trim(),
-    });
+    setSubmittedBooking(normalizeBookingDetails(form));
   };
 
   const handleCopyMessage = async () => {
@@ -87,9 +55,7 @@ export function ContactSection() {
     }
   };
 
-  const whatsappBookingHref = submittedBooking
-    ? `${WHATSAPP_URL}?text=${encodeURIComponent(buildWhatsAppMessage(submittedBooking))}`
-    : WHATSAPP_URL;
+  const whatsappBookingHref = buildWhatsAppBookingUrl(submittedBooking);
 
   return (
     <section

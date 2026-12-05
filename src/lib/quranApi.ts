@@ -29,6 +29,34 @@ const chaptersCache: { data: QuranChapter[] | null } = { data: null };
 const juzsCache: { data: QuranJuz[] | null } = { data: null };
 const versesCache = new Map<string, QuranVerse[]>();
 
+export function clearQuranApiCache(): void {
+  chaptersCache.data = null;
+  juzsCache.data = null;
+  versesCache.clear();
+}
+
+export function dedupeAndSortJuzs(juzs: QuranJuz[]): QuranJuz[] {
+  const map = new Map<number, QuranJuz>();
+  for (const item of juzs) {
+    if (!map.has(item.juz_number)) {
+      map.set(item.juz_number, item);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => a.juz_number - b.juz_number);
+}
+
+export function combineVersesWithUrdu(
+  verses: Array<{ id: number; verse_key: string; text_uthmani_tajweed: string }>,
+  translations?: Array<{ resource_id: number; text: string }> | null
+): QuranVerse[] {
+  return verses.map((v, idx) => ({
+    id: v.id,
+    verse_key: v.verse_key,
+    text_uthmani_tajweed: v.text_uthmani_tajweed,
+    urdu_translation: translations?.[idx]?.text,
+  }));
+}
+
 export async function fetchChapters(): Promise<QuranChapter[]> {
   if (chaptersCache.data) return chaptersCache.data;
   const res = await fetch(`${API_BASE}/chapters`);
@@ -47,13 +75,7 @@ export async function fetchJuzs(): Promise<QuranJuz[]> {
     throw new Error('Failed to load Para (Juz) list from Quran.com API.');
   }
   const json = (await res.json()) as { juzs: QuranJuz[] };
-  const map = new Map<number, QuranJuz>();
-  for (const item of json.juzs) {
-    if (!map.has(item.juz_number)) {
-      map.set(item.juz_number, item);
-    }
-  }
-  const deduped = Array.from(map.values()).sort((a, b) => a.juz_number - b.juz_number);
+  const deduped = dedupeAndSortJuzs(json.juzs);
   juzsCache.data = deduped;
   return deduped;
 }
@@ -92,12 +114,7 @@ export async function fetchVersesWithTajweed(
 
   const [tajweedJson, urduJson] = await Promise.all([tajweedFetch, urduFetch]);
 
-  const combined: QuranVerse[] = tajweedJson.verses.map((v, idx) => ({
-    id: v.id,
-    verse_key: v.verse_key,
-    text_uthmani_tajweed: v.text_uthmani_tajweed,
-    urdu_translation: urduJson?.translations?.[idx]?.text,
-  }));
+  const combined = combineVersesWithUrdu(tajweedJson.verses, urduJson?.translations);
 
   versesCache.set(cacheKey, combined);
   return combined;
