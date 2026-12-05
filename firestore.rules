@@ -1,0 +1,256 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection check endpoint
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isNotDisabled(userId) {
+      return !exists(/databases/$(database)/documents/users/$(userId)) ||
+             get(/databases/$(database)/documents/users/$(userId)).data.disabled == false;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.disabled == false
+        ) ||
+        (
+          request.auth.token.email == 'seddingmy24@gmail.com' &&
+          request.auth.token.email_verified == true
+        )
+      );
+    }
+
+    function isHttpsUrl(url) {
+      return url is string && url.size() >= 8 && url.size() <= 2000 && url.matches('^https://.*');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'disabled', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['uid', 'name', 'email', 'role', 'disabled', 'createdAt', 'updatedAt']) &&
+             data.uid is string && data.uid == userId && isValidId(data.uid) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.role in ['user', 'admin'] &&
+             data.disabled is bool &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidBook(data) {
+      return data.keys().hasAll([
+               'title', 'author', 'category', 'language', 'fileType',
+               'fileUrl', 'storagePath', 'coverUrl', 'coverStoragePath',
+               'description', 'fileSizeBytes', 'uploadedBy', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'title', 'author', 'category', 'language', 'fileType',
+               'fileUrl', 'storagePath', 'coverUrl', 'coverStoragePath',
+               'description', 'fileSizeBytes', 'uploadedBy', 'createdAt', 'updatedAt'
+             ]) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+             data.author is string && data.author.size() <= 120 &&
+             data.category in ['Quran', 'Tafseer', 'Hadith', 'Tajweed', 'Fiqh', "Children's Books", 'Other'] &&
+             data.language in ['Urdu', 'Arabic', 'English'] &&
+             data.fileType in ['pdf', 'image'] &&
+             isHttpsUrl(data.fileUrl) &&
+             data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 500 &&
+             data.coverUrl is string && (data.coverUrl == '' || isHttpsUrl(data.coverUrl)) &&
+             data.coverStoragePath is string && data.coverStoragePath.size() <= 500 &&
+             data.description is string && data.description.size() <= 1000 &&
+             data.fileSizeBytes is number && data.fileSizeBytes >= 0 &&
+             data.uploadedBy is string && isValidId(data.uploadedBy) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidBookmark(data, userId) {
+      return data.keys().hasAll(['userId', 'type', 'title', 'subtitle', 'createdAt']) &&
+             data.keys().hasOnly([
+               'userId', 'type', 'title', 'subtitle',
+               'surahNumber', 'ayahNumber', 'juzNumber',
+               'bookId', 'bookPage', 'createdAt'
+             ]) &&
+             data.userId is string && data.userId == userId &&
+             data.type in ['ayah', 'book'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.subtitle is string && data.subtitle.size() <= 400 &&
+             (!('surahNumber' in data) || (data.surahNumber is number && data.surahNumber >= 1 && data.surahNumber <= 114)) &&
+             (!('ayahNumber' in data) || (data.ayahNumber is number && data.ayahNumber >= 1 && data.ayahNumber <= 286)) &&
+             (!('juzNumber' in data) || (data.juzNumber is number && data.juzNumber >= 1 && data.juzNumber <= 30)) &&
+             (!('bookId' in data) || (data.bookId is string && data.bookId.size() <= 128)) &&
+             (!('bookPage' in data) || (data.bookPage is number && data.bookPage >= 1)) &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidProgress(data, userId) {
+      return data.keys().hasAll(['userId', 'type', 'updatedAt']) &&
+             data.keys().hasOnly([
+               'userId', 'type',
+               'surahNumber', 'surahName', 'ayahNumber', 'juzNumber',
+               'bookId', 'bookTitle', 'currentPage', 'totalPages',
+               'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == userId &&
+             data.type in ['quran', 'book'] &&
+             (!('surahNumber' in data) || (data.surahNumber is number && data.surahNumber >= 1 && data.surahNumber <= 114)) &&
+             (!('surahName' in data) || (data.surahName is string && data.surahName.size() <= 120)) &&
+             (!('ayahNumber' in data) || (data.ayahNumber is number && data.ayahNumber >= 1 && data.ayahNumber <= 286)) &&
+             (!('juzNumber' in data) || (data.juzNumber is number && data.juzNumber >= 1 && data.juzNumber <= 30)) &&
+             (!('bookId' in data) || (data.bookId is string && data.bookId.size() <= 128)) &&
+             (!('bookTitle' in data) || (data.bookTitle is string && data.bookTitle.size() <= 180)) &&
+             (!('currentPage' in data) || (data.currentPage is number && data.currentPage >= 1)) &&
+             (!('totalPages' in data) || (data.totalPages is number && data.totalPages >= 1)) &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['surahNumber', 'ayahNumber', 'description', 'reporterEmail', 'userId', 'status', 'createdAt']) &&
+             data.keys().hasOnly(['surahNumber', 'ayahNumber', 'description', 'reporterEmail', 'userId', 'status', 'createdAt']) &&
+             data.surahNumber is number && data.surahNumber >= 1 && data.surahNumber <= 114 &&
+             data.ayahNumber is number && data.ayahNumber >= 1 && data.ayahNumber <= 286 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+             data.reporterEmail is string && data.reporterEmail.size() <= 200 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.status in ['open', 'reviewed'] &&
+             data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().role == 'user' &&
+        incoming().disabled == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isOwner(userId) && isNotDisabled(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['disabled', 'role', 'name', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId) && isNotDisabled(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && isNotDisabled(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(bookmarkId) &&
+          isOwner(userId) && isNotDisabled(userId) &&
+          isValidBookmark(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(bookmarkId) && isOwner(userId) && isNotDisabled(userId);
+      }
+
+      match /progress/{progressId} {
+        allow get: if isValidId(userId) && isValidId(progressId) && isOwner(userId) && isNotDisabled(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && isNotDisabled(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(progressId) &&
+          isOwner(userId) && isNotDisabled(userId) &&
+          isValidProgress(incoming(), userId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(progressId) &&
+          isOwner(userId) && isNotDisabled(userId) &&
+          isValidProgress(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().type == existing().type &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'surahNumber', 'surahName', 'ayahNumber', 'juzNumber',
+            'bookId', 'bookTitle', 'currentPage', 'totalPages', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(progressId) && isOwner(userId) && isNotDisabled(userId);
+      }
+    }
+
+    match /books/{bookId} {
+      allow get: if isValidId(bookId);
+      allow list: if true;
+
+      allow create: if isValidId(bookId) &&
+        isAdmin() &&
+        isValidBook(incoming()) &&
+        incoming().uploadedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(bookId) &&
+        isAdmin() &&
+        isValidBook(incoming()) &&
+        incoming().uploadedBy == existing().uploadedBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'author', 'category', 'language', 'fileType',
+          'fileUrl', 'storagePath', 'coverUrl', 'coverStoragePath',
+          'description', 'fileSizeBytes', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(bookId) && isAdmin();
+    }
+
+    match /quranReports/{reportId} {
+      allow get: if isValidId(reportId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        ((request.auth != null && incoming().userId == request.auth.uid) || (request.auth == null && incoming().userId == 'anonymous'));
+
+      allow update: if isValidId(reportId) &&
+        isAdmin() &&
+        isValidReport(incoming()) &&
+        incoming().surahNumber == existing().surahNumber &&
+        incoming().ayahNumber == existing().ayahNumber &&
+        incoming().description == existing().description &&
+        incoming().reporterEmail == existing().reporterEmail &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+  }
+}

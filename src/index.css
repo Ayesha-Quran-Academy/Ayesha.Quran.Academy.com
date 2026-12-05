@@ -60,6 +60,8 @@
   --font-display: "Amiri", Georgia, serif;
   --font-headline: "Amiri", Georgia, serif;
   --font-arabic: "Amiri", Georgia, serif;
+  --font-quran: "Amiri Quran", "Amiri", Georgia, serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Amiri", serif;
   --font-body: "Source Sans 3", system-ui, sans-serif;
   --font-label: "Source Sans 3", system-ui, sans-serif;
 
@@ -166,4 +168,47 @@
   .hero-fade-in {
     animation: none;
   }
+}
+
+/* Colour Tajweed Rules (WCAG AA contrast calibrated for both Light & Dark themes) */
+.tj-ghunnah { color: #16803C; }
+.dark .tj-ghunnah { color: #5BE38A; }
+
+.tj-qalaqah { color: #1D4ED8; }
+.dark .tj-qalaqah { color: #7CC4FF; }
+
+.tj-idgham { color: #7C3AED; }
+.dark .tj-idgham { color: #C4A5FF; }
+
+.tj-idgham-no-ghunnah { color: #6D28D9; }
+.dark .tj-idgham-no-ghunnah { color: #B496F7; }
+
+.tj-ikhafa { color: #DC2626; }
+.dark .tj-ikhafa { color: #FF8A80; }
+
+.tj-iqlab { color: #0284C7; }
+.dark .tj-iqlab { color: #5CE1E6; }
+
+.tj-madd-normal { color: #B45309; }
+.dark .tj-madd-normal { color: #F5B971; }
+
+.tj-madd-permissible { color: #D97706; }
+.dark .tj-madd-permissible { color: #FCD34D; }
+
+.tj-madd-obligatory { color: #9F1239; }
+.dark .tj-madd-obligatory { color: #FDA4AF; }
+
+.tj-madd-necessary { color: #881337; font-weight: 700; }
+.dark .tj-madd-necessary { color: #FB7185; font-weight: 700; }
+
+.tj-silent { color: #78827E; }
+.dark .tj-silent { color: #8A938F; }
+
+.tj-end {
+  color: #8F620D;
+  font-size: 0.82em;
+  margin-inline: 0.2rem;
+}
+.dark .tj-end {
+  color: #E8C77A;
 }

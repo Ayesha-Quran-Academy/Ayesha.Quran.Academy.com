@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ayesha Quran Academy</title>
+    <script>
+      (function () {
+        var knownFirstSegments = ['library', 'quran', 'bookmarks', 'login', 'admin-login', 'admin'];
+        var segments = window.location.pathname.split('/').filter(Boolean);
+        var routeIndex = -1;
+        for (var i = 0; i < segments.length; i++) {
+          if (knownFirstSegments.indexOf(segments[i]) !== -1) {
+            routeIndex = i;
+            break;
+          }
+        }
+        var baseSegments = [];
+        var routeSegments = [];
+        if (routeIndex !== -1) {
+          baseSegments = segments.slice(0, routeIndex);
+          routeSegments = segments.slice(routeIndex);
+        } else if (window.location.hostname.slice(-10) === '.github.io' && segments.length >= 1) {
+          baseSegments = [segments[0]];
+          routeSegments = segments.slice(1);
+        } else {
+          baseSegments = [];
+          routeSegments = segments;
+        }
+        var basePrefix = baseSegments.length ? '/' + baseSegments.join('/') : '';
+        var routePath = '/' + routeSegments.join('/');
+        var target =
+          window.location.origin +
+          basePrefix +
+          '/?__route=' +
+          encodeURIComponent(routePath) +
+          (window.location.search ? '&__search=' + encodeURIComponent(window.location.search) : '') +
+          window.location.hash;
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <p>Redirecting to <a href="./">Ayesha Quran Academy</a>...</p>
+    </noscript>
+  </body>
+</html>

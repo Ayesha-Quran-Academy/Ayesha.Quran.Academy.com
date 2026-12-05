@@ -1,0 +1,298 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile storing identity, role, and disabled status.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"]
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "name", "email", "role", "disabled", "createdAt", "updatedAt"]
+    },
+    "LibraryBook": {
+      "title": "LibraryBook",
+      "description": "Uploaded PDF book, Quran PDF, Islamic book, or image stored in Firebase Storage.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "author": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Quran",
+            "Tafseer",
+            "Hadith",
+            "Tajweed",
+            "Fiqh",
+            "Children's Books",
+            "Other"
+          ]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["Urdu", "Arabic", "English"]
+        },
+        "fileType": {
+          "type": "string",
+          "enum": ["pdf", "image"]
+        },
+        "fileUrl": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 2000
+        },
+        "storagePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "coverUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "coverStoragePath": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "fileSizeBytes": {
+          "type": "number"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "author",
+        "category",
+        "language",
+        "fileType",
+        "fileUrl",
+        "storagePath",
+        "coverUrl",
+        "coverStoragePath",
+        "description",
+        "fileSizeBytes",
+        "uploadedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserBookmark": {
+      "title": "UserBookmark",
+      "description": "User bookmark for a Quran ayah or a library book page.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["ayah", "book"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "subtitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 400
+        },
+        "surahNumber": {
+          "type": "number"
+        },
+        "ayahNumber": {
+          "type": "number"
+        },
+        "juzNumber": {
+          "type": "number"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "bookPage": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "type", "title", "subtitle", "createdAt"]
+    },
+    "ReadingProgress": {
+      "title": "ReadingProgress",
+      "description": "Per-user Continue Reading progress for Quran and Library books.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["quran", "book"]
+        },
+        "surahNumber": {
+          "type": "number"
+        },
+        "surahName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "ayahNumber": {
+          "type": "number"
+        },
+        "juzNumber": {
+          "type": "number"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "bookTitle": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 180
+        },
+        "currentPage": {
+          "type": "number"
+        },
+        "totalPages": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "type", "updatedAt"]
+    },
+    "QuranErrorReport": {
+      "title": "QuranErrorReport",
+      "description": "User-submitted report for a potential display or script issue in the Quran reader.",
+      "type": "object",
+      "properties": {
+        "surahNumber": {
+          "type": "number"
+        },
+        "ayahNumber": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "reporterEmail": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "reviewed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["surahNumber", "ayahNumber", "description", "reporterEmail", "userId", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles containing role and disabled state."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "#/entities/UserBookmark" },
+      "description": "Private user bookmarks for Quran ayahs and library books."
+    },
+    "/users/{userId}/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/ReadingProgress" },
+      "description": "Private Continue Reading state for Quran and library books."
+    },
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/LibraryBook" },
+      "description": "Publicly readable library catalog managed strictly by admins."
+    },
+    "/quranReports/{reportId}": {
+      "schema": { "$ref": "#/entities/QuranErrorReport" },
+      "description": "Error reports submitted from the Quran reader, readable and manageable only by admins."
+    }
+  }
+}
