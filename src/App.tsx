@@ -8,7 +8,9 @@ import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { Footer } from './components/Footer';
 import { Hero } from './components/Hero';
 import { HowItWorksSection } from './components/HowItWorksSection';
+import { MobileInstallBanner } from './components/MobileInstallBanner';
 import { Navbar } from './components/Navbar';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { PlatformsSection } from './components/PlatformsSection';
 import { TimingSection } from './components/TimingSection';
 import { TopBar } from './components/TopBar';
@@ -86,10 +88,12 @@ function AppShell() {
     <div className="min-h-screen flex flex-col bg-dark-surface text-dark-on-surface font-body antialiased selection:bg-gold-on-dark selection:text-on-gold-dark overflow-x-clip">
       <TopBar />
       <Navbar />
+      <MobileInstallBanner />
       <main id="top" className="flex-1">
         <Suspense fallback={<RouteFallback />}>{renderPage()}</Suspense>
       </main>
       <Footer />
+      <OfflineIndicator />
       <FloatingWhatsApp />
     </div>
   );

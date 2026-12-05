@@ -1,0 +1,1 @@
+var e=[`Quran`,`Tafseer`,`Hadith`,`Tajweed`,`Fiqh`,`Children's Books`,`Other`],t=[`Urdu`,`Arabic`,`English`];export{t as n,e as t};

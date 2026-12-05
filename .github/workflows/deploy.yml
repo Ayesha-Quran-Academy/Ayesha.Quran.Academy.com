@@ -26,16 +26,61 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Setup Java 21 for Android APK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Build production bundle
+      - name: Build production PWA bundle
         run: npm run build
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Build and sign Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "${RUNNER_TEMP}/release.jks"
+            export ANDROID_KEYSTORE_PATH="${RUNNER_TEMP}/release.jks"
+          else
+            export ANDROID_KEYSTORE_PATH="${RUNNER_TEMP}/release.jks"
+            export ANDROID_KEYSTORE_PASSWORD="ayesha_quran_keystore"
+            export ANDROID_KEY_ALIAS="ayeshaquran"
+            export ANDROID_KEY_PASSWORD="ayesha_quran_keystore"
+            keytool -genkeypair -v \
+              -keystore "$ANDROID_KEYSTORE_PATH" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -alias "$ANDROID_KEY_ALIAS" \
+              -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+              -keypass "$ANDROID_KEY_PASSWORD" \
+              -dname "CN=Ayesha Quran Academy, O=Ayesha Quran Academy, L=Lahore, C=PK"
+          fi
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          cd ..
+          mkdir -p dist/downloads
+          cp android/app/build/outputs/apk/release/app-release.apk dist/downloads/ayesha-quran-academy.apk
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ayesha-quran-academy-apk
+          path: dist/downloads/ayesha-quran-academy.apk
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload dist artifact
+      - name: Upload dist artifact (Website + Hosted APK)
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist

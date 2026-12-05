@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+android/build/
+android/app/build/
+android/.gradle/
+android/capacitor-cordova-android-plugins/build/
+*.jks
+*.keystore

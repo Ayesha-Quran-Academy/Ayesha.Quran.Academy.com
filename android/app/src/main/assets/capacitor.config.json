@@ -1,0 +1,10 @@
+{
+	"appId": "com.ayeshaquranacademy.app",
+	"appName": "Ayesha Quran Academy",
+	"webDir": "dist",
+	"backgroundColor": "#0A1F1B",
+	"android": {
+		"allowMixedContent": false,
+		"backgroundColor": "#0A1F1B"
+	}
+}

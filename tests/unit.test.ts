@@ -20,6 +20,13 @@ import {
 } from '../src/lib/booking';
 import { filterBooks, sanitizeFileName } from '../src/lib/libraryUtils';
 import { combineVersesWithUrdu, dedupeAndSortJuzs } from '../src/lib/quranApi';
+import {
+  APK_RELATIVE_PATH,
+  isAndroidUserAgent,
+  isIOSUserAgent,
+  isMobileUserAgent,
+  shouldShowInstallBanner,
+} from '../src/hooks/usePWAInstall';
 import { BOOK_CATEGORIES, BOOK_LANGUAGES, LibraryBook } from '../src/types/models';
 import { EMAIL_ADDRESS, PHONE_DISPLAY_INTL, WHATSAPP_URL } from '../src/data/academyData';
 
@@ -237,5 +244,34 @@ describe('Unit: Quran API data transformers', () => {
       null
     );
     assert.equal(withoutUrdu[0].urdu_translation, undefined);
+  });
+});
+
+describe('Unit: Mobile Install Banner visibility & device detection', () => {
+  it('identifies Android, iOS, and mobile user agents accurately', () => {
+    assert.equal(isAndroidUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8)'), true);
+    assert.equal(isIOSUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X)'), true);
+    assert.equal(isMobileUserAgent('Mozilla/5.0 (Linux; Android 14; Mobile)'), true);
+    assert.equal(isMobileUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), false);
+    assert.equal(APK_RELATIVE_PATH, '/downloads/ayesha-quran-academy.apk');
+  });
+
+  it('shows banner ONLY on mobile when neither installed nor dismissed', () => {
+    assert.equal(
+      shouldShowInstallBanner({ isMobile: true, isInstalled: false, isDismissed: false }),
+      true
+    );
+    assert.equal(
+      shouldShowInstallBanner({ isMobile: false, isInstalled: false, isDismissed: false }),
+      false
+    );
+    assert.equal(
+      shouldShowInstallBanner({ isMobile: true, isInstalled: true, isDismissed: false }),
+      false
+    );
+    assert.equal(
+      shouldShowInstallBanner({ isMobile: true, isInstalled: false, isDismissed: true }),
+      false
+    );
   });
 });

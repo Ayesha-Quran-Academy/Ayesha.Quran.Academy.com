@@ -111,5 +111,49 @@ describe('Regression: Security rules, mobile header logo & production build', ()
     assert.ok(workflow.includes("'main'"));
     assert.ok(workflow.includes("'master'"));
     assert.ok(workflow.includes('path: ./dist'));
+    assert.ok(workflow.includes('ayesha-quran-academy.apk'));
+  });
+
+  it('generates valid PWA manifest.json, service worker, and all required Kaaba PNG/maskable/Apple icons', () => {
+    const distDir = path.join(rootDir, 'dist');
+    assert.equal(fs.existsSync(path.join(distDir, 'sw.js')), true, 'sw.js must be generated');
+    assert.equal(fs.existsSync(path.join(distDir, 'manifest.json')), true, 'manifest.json must be generated');
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(distDir, 'manifest.json'), 'utf8'));
+    assert.equal(manifest.name, 'Ayesha Quran Academy');
+    assert.ok(manifest.short_name && manifest.short_name.length <= 12);
+    assert.equal(manifest.display, 'standalone');
+
+    const requiredIcons = [
+      'favicon.ico',
+      'favicon-16x16.png',
+      'favicon-32x32.png',
+      'apple-touch-icon.png',
+      'pwa-192x192.png',
+      'pwa-512x512.png',
+      'pwa-maskable-192x192.png',
+      'pwa-maskable-512x512.png',
+    ];
+    for (const icon of requiredIcons) {
+      assert.equal(fs.existsSync(path.join(distDir, icon)), true, `Missing icon ${icon} in dist/`);
+    }
+
+    const maskableIcons = manifest.icons.filter((i: { purpose?: string }) => i.purpose === 'maskable');
+    assert.ok(maskableIcons.length >= 2, 'Maskable icons must be declared separately in manifest.json');
+
+    const indexHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+    assert.ok(indexHtml.includes('apple-touch-icon.png'));
+    assert.ok(indexHtml.includes('manifest.json'));
+  });
+
+  it('includes Capacitor Android native project with Kaaba launcher icons across mipmaps', () => {
+    assert.equal(fs.existsSync(path.join(rootDir, 'capacitor.config.json')), true);
+    assert.equal(fs.existsSync(path.join(rootDir, 'android', 'app', 'build.gradle')), true);
+    for (const density of ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+      const base = path.join(rootDir, 'android', 'app', 'src', 'main', 'res', `mipmap-${density}`);
+      assert.equal(fs.existsSync(path.join(base, 'ic_launcher.png')), true);
+      assert.equal(fs.existsSync(path.join(base, 'ic_launcher_round.png')), true);
+      assert.equal(fs.existsSync(path.join(base, 'ic_launcher_foreground.png')), true);
+    }
   });
 });
