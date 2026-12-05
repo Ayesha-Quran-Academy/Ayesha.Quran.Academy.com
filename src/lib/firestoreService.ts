@@ -23,8 +23,8 @@ import {
   db,
   handleFirestoreError,
   OperationType,
-  storage,
 } from './firebase';
+import { storage } from './firebaseStorage';
 import {
   BookCategory,
   BookFileType,

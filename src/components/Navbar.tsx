@@ -36,10 +36,10 @@ export function Navbar() {
             e.preventDefault();
             handleRouteClick('/');
           }}
-          className="flex items-center gap-2.5 lg:gap-3 min-w-0 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary rounded-DEFAULT"
+          className="flex items-center gap-2 sm:gap-2.5 lg:gap-3 min-w-0 flex-1 lg:flex-initial focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dark-primary rounded-DEFAULT"
         >
-          <AcademyLogo sizeClass="w-10 h-10 lg:w-12 lg:h-12" variant="header" />
-          <span className="font-headline text-headline-sm text-dark-on-surface-card whitespace-nowrap">
+          <AcademyLogo sizeClass="w-9 h-9 sm:w-10 sm:h-10 lg:w-12 lg:h-12" variant="header" />
+          <span className="font-headline text-[17px] sm:text-headline-sm text-dark-on-surface-card truncate">
             Ayesha Quran Academy
           </span>
         </a>

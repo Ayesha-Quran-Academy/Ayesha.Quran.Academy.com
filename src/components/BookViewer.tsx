@@ -490,6 +490,7 @@ export function BookViewer({
               src={book.fileUrl}
               alt={book.title}
               referrerPolicy="no-referrer"
+              decoding="async"
               style={{ width: `${Math.round(zoom * 600)}px`, maxWidth: '100%' }}
               className="rounded-sm shadow-md object-contain"
             />

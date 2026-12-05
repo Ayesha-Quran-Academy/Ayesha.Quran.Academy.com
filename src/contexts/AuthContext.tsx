@@ -6,26 +6,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import {
-  createUserWithEmailAndPassword,
-  getIdTokenResult,
-  onAuthStateChanged,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  User,
-} from 'firebase/auth';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import {
-  auth,
-  db,
-  googleProvider,
-  handleFirestoreError,
-  OperationType,
-} from '../lib/firebase';
+import type { User } from 'firebase/auth';
 import { UserProfile } from '../types/models';
 
 interface AuthActionResult {
@@ -55,6 +36,15 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+async function loadFirebaseRuntime() {
+  const [authMod, firestoreMod, fb] = await Promise.all([
+    import('firebase/auth'),
+    import('firebase/firestore'),
+    import('../lib/firebase'),
+  ]);
+  return { authMod, firestoreMod, fb };
+}
 
 function formatFirebaseAuthError(error: unknown): string {
   const code =
@@ -89,12 +79,13 @@ async function ensureAndLoadUserProfile(
   firebaseUser: User,
   fallbackName?: string
 ): Promise<{ profile: UserProfile; claimIsAdmin: boolean }> {
-  const userRef = doc(db, 'users', firebaseUser.uid);
+  const { authMod, firestoreMod, fb } = await loadFirebaseRuntime();
+  const userRef = firestoreMod.doc(fb.db, 'users', firebaseUser.uid);
   const path = `users/${firebaseUser.uid}`;
 
   let claimIsAdmin = false;
   try {
-    const tokenResult = await getIdTokenResult(firebaseUser);
+    const tokenResult = await authMod.getIdTokenResult(firebaseUser);
     claimIsAdmin = tokenResult.claims?.role === 'admin' || tokenResult.claims?.admin === true;
   } catch {
     claimIsAdmin = false;
@@ -102,9 +93,9 @@ async function ensureAndLoadUserProfile(
 
   let snap;
   try {
-    snap = await getDoc(userRef);
+    snap = await firestoreMod.getDoc(userRef);
   } catch (err) {
-    handleFirestoreError(err, OperationType.GET, path);
+    return fb.handleFirestoreError(err, fb.OperationType.GET, path);
   }
 
   if (snap.exists()) {
@@ -129,18 +120,18 @@ async function ensureAndLoadUserProfile(
     email: safeEmail,
     role: 'user' as const,
     disabled: false,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+    createdAt: firestoreMod.serverTimestamp(),
+    updatedAt: firestoreMod.serverTimestamp(),
   };
 
   try {
-    await setDoc(userRef, newProfileData);
-    const createdSnap = await getDoc(userRef);
+    await firestoreMod.setDoc(userRef, newProfileData);
+    const createdSnap = await firestoreMod.getDoc(userRef);
     if (createdSnap.exists()) {
       return { profile: createdSnap.data() as UserProfile, claimIsAdmin };
     }
   } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, path);
+    return fb.handleFirestoreError(err, fb.OperationType.CREATE, path);
   }
 
   return {
@@ -174,7 +165,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const result = await ensureAndLoadUserProfile(firebaseUser);
       if (result.profile.disabled) {
-        await signOut(auth);
+        const { authMod, fb } = await loadFirebaseRuntime();
+        await authMod.signOut(fb.auth);
         setUser(null);
         setProfile(null);
         setClaimIsAdmin(false);
@@ -198,15 +190,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-      void loadUserState(firebaseUser);
-    });
-    return unsubscribe;
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+
+    loadFirebaseRuntime()
+      .then(({ authMod, fb }) => {
+        if (!active) return;
+        unsubscribe = authMod.onAuthStateChanged(fb.auth, (firebaseUser) => {
+          void loadUserState(firebaseUser);
+        });
+      })
+      .catch(() => {
+        if (active) setAuthReady(true);
+      });
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, [loadUserState]);
 
   const refreshProfile = useCallback(async () => {
-    if (auth.currentUser) {
-      await loadUserState(auth.currentUser);
+    const { fb } = await loadFirebaseRuntime();
+    if (fb.auth.currentUser) {
+      await loadUserState(fb.auth.currentUser);
     }
   }, [loadUserState]);
 
@@ -216,10 +223,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   ): Promise<AuthActionResult> => {
     setDisabledNotice(null);
     try {
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const { authMod, fb } = await loadFirebaseRuntime();
+      const cred = await authMod.signInWithEmailAndPassword(fb.auth, email.trim(), password);
       const { profile: loaded } = await ensureAndLoadUserProfile(cred.user);
       if (loaded.disabled) {
-        await signOut(auth);
+        await authMod.signOut(fb.auth);
         return {
           ok: false,
           message:
@@ -244,12 +252,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: false, message: 'Please enter your full name.' };
     }
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      await updateProfile(cred.user, { displayName: trimmedName.slice(0, 120) });
+      const { authMod, fb } = await loadFirebaseRuntime();
+      const cred = await authMod.createUserWithEmailAndPassword(fb.auth, email.trim(), password);
+      await authMod.updateProfile(cred.user, { displayName: trimmedName.slice(0, 120) });
       const { profile: loaded } = await ensureAndLoadUserProfile(cred.user, trimmedName);
       setProfile(loaded);
       try {
-        await sendEmailVerification(cred.user);
+        await authMod.sendEmailVerification(cred.user);
       } catch {
         // Non-blocking verification email send
       }
@@ -262,12 +271,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = async (): Promise<AuthActionResult> => {
     setDisabledNotice(null);
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
+      const { authMod, fb } = await loadFirebaseRuntime();
+      const cred = await authMod.signInWithPopup(fb.auth, fb.googleProvider);
       const { profile: loaded, claimIsAdmin: claim } = await ensureAndLoadUserProfile(
         cred.user
       );
       if (loaded.disabled) {
-        await signOut(auth);
+        await authMod.signOut(fb.auth);
         return {
           ok: false,
           message:
@@ -283,16 +293,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const verifyAdminEligibility = async (firebaseUser: User): Promise<AuthActionResult> => {
+    const { authMod, fb } = await loadFirebaseRuntime();
     const { profile: loaded, claimIsAdmin: claim } = await ensureAndLoadUserProfile(
       firebaseUser
     );
     if (loaded.disabled) {
-      await signOut(auth);
+      await authMod.signOut(fb.auth);
       return { ok: false, message: 'This administrator account is disabled.' };
     }
     const hasAdminPrivilege = loaded.role === 'admin' || claim;
     if (!hasAdminPrivilege) {
-      await signOut(auth);
+      await authMod.signOut(fb.auth);
       setUser(null);
       setProfile(null);
       setClaimIsAdmin(false);
@@ -313,7 +324,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   ): Promise<AuthActionResult> => {
     setDisabledNotice(null);
     try {
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const { authMod, fb } = await loadFirebaseRuntime();
+      const cred = await authMod.signInWithEmailAndPassword(fb.auth, email.trim(), password);
       return await verifyAdminEligibility(cred.user);
     } catch (error) {
       return { ok: false, message: formatFirebaseAuthError(error) };
@@ -323,7 +335,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInAdminWithGoogle = async (): Promise<AuthActionResult> => {
     setDisabledNotice(null);
     try {
-      const cred = await signInWithPopup(auth, googleProvider);
+      const { authMod, fb } = await loadFirebaseRuntime();
+      const cred = await authMod.signInWithPopup(fb.auth, fb.googleProvider);
       return await verifyAdminEligibility(cred.user);
     } catch (error) {
       return { ok: false, message: formatFirebaseAuthError(error) };
@@ -336,7 +349,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: false, message: 'Please enter your email address first.' };
     }
     try {
-      await sendPasswordResetEmail(auth, trimmed);
+      const { authMod, fb } = await loadFirebaseRuntime();
+      await authMod.sendPasswordResetEmail(fb.auth, trimmed);
       return {
         ok: true,
         message: 'Password reset email sent. Please check your inbox and spam folder.',
@@ -347,7 +361,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await signOut(auth);
+    const { authMod, fb } = await loadFirebaseRuntime();
+    await authMod.signOut(fb.auth);
     setUser(null);
     setProfile(null);
     setClaimIsAdmin(false);

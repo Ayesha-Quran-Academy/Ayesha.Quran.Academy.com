@@ -522,6 +522,8 @@ export function AdminPage() {
                             src={book.coverUrl}
                             alt={book.title}
                             referrerPolicy="no-referrer"
+                            loading="lazy"
+                            decoding="async"
                             className="w-14 h-18 object-cover rounded-sm border border-light-outline-variant dark:border-dark-outline-variant shrink-0"
                           />
                         ) : (

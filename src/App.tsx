@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { AboutSection } from './components/AboutSection';
 import { ContactSection } from './components/ContactSection';
 import { CoursesSection } from './components/CoursesSection';
@@ -14,12 +15,25 @@ import { TopBar } from './components/TopBar';
 import { TrustStrip } from './components/TrustStrip';
 import { AuthProvider } from './contexts/AuthContext';
 import { RouterProvider, useRouter } from './lib/router';
-import { AdminLoginPage } from './pages/AdminLoginPage';
-import { AdminPage } from './pages/AdminPage';
-import { BookmarksPage } from './pages/BookmarksPage';
-import { LibraryPage } from './pages/LibraryPage';
-import { LoginPage } from './pages/LoginPage';
-import { QuranPage } from './pages/QuranPage';
+
+const LibraryPage = lazy(() =>
+  import('./pages/LibraryPage').then((m) => ({ default: m.LibraryPage }))
+);
+const QuranPage = lazy(() =>
+  import('./pages/QuranPage').then((m) => ({ default: m.QuranPage }))
+);
+const BookmarksPage = lazy(() =>
+  import('./pages/BookmarksPage').then((m) => ({ default: m.BookmarksPage }))
+);
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const AdminLoginPage = lazy(() =>
+  import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
 
 function HomePage() {
   return (
@@ -34,6 +48,14 @@ function HomePage() {
       <FaqSection />
       <ContactSection />
     </>
+  );
+}
+
+function RouteFallback() {
+  return (
+    <section className="py-16 px-gutter-md text-center bg-dark-surface min-h-[60vh] flex items-center justify-center">
+      <p className="text-body-md text-dark-outline">Loading page...</p>
+    </section>
   );
 }
 
@@ -65,7 +87,7 @@ function AppShell() {
       <TopBar />
       <Navbar />
       <main id="top" className="flex-1">
-        {renderPage()}
+        <Suspense fallback={<RouteFallback />}>{renderPage()}</Suspense>
       </main>
       <Footer />
       <FloatingWhatsApp />

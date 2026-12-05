@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BookViewer } from '../components/BookViewer';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+
+const BookViewer = lazy(() =>
+  import('../components/BookViewer').then((m) => ({ default: m.BookViewer }))
+);
 import { fetchBooks, fetchUserProgress } from '../lib/firestoreService';
 import { useRouter } from '../lib/router';
 import { BOOK_CATEGORIES, LibraryBook, ReadingProgress } from '../types/models';
@@ -90,14 +93,22 @@ export function LibraryPage() {
 
   if (activeBook) {
     return (
-      <section className={classModeActive ? '' : 'py-6 lg:py-10 bg-light-surface dark:bg-dark-surface min-h-[80vh]'}>
+      <section className={classModeActive ? '' : 'py-6 lg:py-10 bg-dark-surface min-h-[80vh]'}>
         <div className={classModeActive ? '' : 'max-w-[1200px] mx-auto px-gutter-md lg:px-gutter-lg'}>
-          <BookViewer
-            book={activeBook}
-            initialPage={initialViewerPage}
-            onClose={() => setActiveBook(null)}
-            onClassModeChange={setClassModeActive}
-          />
+          <Suspense
+            fallback={
+              <div className="py-16 text-center bg-dark-surface-card border border-dark-outline-variant rounded-lg">
+                <p className="text-body-md text-dark-outline">Opening reader...</p>
+              </div>
+            }
+          >
+            <BookViewer
+              book={activeBook}
+              initialPage={initialViewerPage}
+              onClose={() => setActiveBook(null)}
+              onClassModeChange={setClassModeActive}
+            />
+          </Suspense>
         </div>
       </section>
     );
@@ -264,6 +275,8 @@ export function LibraryPage() {
                         src={book.coverUrl}
                         alt={book.title}
                         referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                       />
                     ) : (
