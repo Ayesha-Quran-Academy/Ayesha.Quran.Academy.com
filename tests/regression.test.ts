@@ -88,7 +88,9 @@ describe('Regression: Security rules, mobile header logo & production build', ()
     const distIndex = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
 
     assert.ok(distIndex.includes('./assets/'), 'Built index.html must use relative ./assets/ paths');
+    assert.ok(distIndex.includes('background-color:#0A1F1B'), 'index.html must prevent white flash before CSS loads');
     assert.equal(distIndex.includes('/src/main.tsx'), false, 'Built index.html must not reference /src/main.tsx');
+    assert.equal(fs.existsSync(path.join(distDir, '.nojekyll')), true, '.nojekyll must exist in dist');
     assert.equal(fs.existsSync(path.join(distDir, '404.html')), true);
     assert.equal(fs.existsSync(path.join(distDir, 'favicon.svg')), true);
     assert.equal(fs.existsSync(path.join(distDir, 'laptop-mockup.svg')), true);
@@ -97,5 +99,17 @@ describe('Regression: Security rules, mobile header logo & production build', ()
       fs.existsSync(path.join(distDir, 'assets', 'aistudio', 'channels4_profile.jpg_25b95385_165b98a9.jpg')),
       true
     );
+  });
+
+  it('keeps package.json and GitHub Actions workflow compatible with clean npm install on main/master', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+    const esbuildSpec = String(pkg.devDependencies?.esbuild || '');
+    const esbuildMinorMatch = esbuildSpec.match(/\d+\.(\d+)\./);
+    assert.ok(esbuildMinorMatch && Number(esbuildMinorMatch[1]) >= 27, `esbuild (${esbuildSpec}) must be >=0.27 for vite 8`);
+
+    const workflow = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'deploy.yml'), 'utf8');
+    assert.ok(workflow.includes("'main'"));
+    assert.ok(workflow.includes("'master'"));
+    assert.ok(workflow.includes('path: ./dist'));
   });
 });

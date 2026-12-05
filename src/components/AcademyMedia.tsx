@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { KAABA_IMAGE_URL } from '../data/academyData';
 import { useOptionalBasePath } from '../lib/router';
 
 export const LOGO_WEBP_ASSET = '/assets/aistudio/logo.webp';
@@ -85,27 +84,21 @@ interface KaabaBackdropProps {
 
 export function KaabaBackdrop({ mode }: KaabaBackdropProps) {
   const basePath = useOptionalBasePath();
-  const [fallbackLevel, setFallbackLevel] = useState<0 | 1 | 2>(0);
+  const [imgFailed, setImgFailed] = useState(false);
 
-  if (fallbackLevel === 2) {
+  if (imgFailed) {
     return null;
   }
 
-  const src =
-    fallbackLevel === 0 ? KAABA_IMAGE_URL : `${basePath}${LOGO_JPEG_ASSET}`;
-
   return (
     <img
-      src={src}
+      src={`${basePath}${LOGO_JPEG_ASSET}`}
       alt=""
       aria-hidden="true"
-      referrerPolicy="no-referrer"
       loading={mode === 'footer' ? 'lazy' : 'eager'}
       decoding="async"
       fetchPriority={mode === 'hero' ? 'low' : undefined}
-      onError={() =>
-        setFallbackLevel((prev) => (prev === 0 ? 1 : 2))
-      }
+      onError={() => setImgFailed(true)}
       className={
         mode === 'hero'
           ? 'absolute inset-0 w-full h-full object-cover blur-[8px] scale-105 pointer-events-none'
