@@ -1,0 +1,6 @@
+{
+  "name": "Ayesha Quran Academy",
+  "description": "One-to-one online Quran classes for children and adults. Noorani Qaida, Nazra, Tajweed, Hifz and Tafseer. Free 3-day trial. Call or WhatsApp +92 333 4674334.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
