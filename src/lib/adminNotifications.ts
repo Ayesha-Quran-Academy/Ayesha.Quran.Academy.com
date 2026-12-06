@@ -95,6 +95,27 @@ export function getNotificationPermissionState(): NotificationPermission | 'unsu
   return Notification.permission;
 }
 
+async function getReadyServiceWorkerRegistration(
+  timeoutMs = 2500
+): Promise<ServiceWorkerRegistration | null> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    return null;
+  }
+  try {
+    const existing = await navigator.serviceWorker.getRegistration();
+    if (!existing && !import.meta.env.PROD) {
+      return null;
+    }
+    const readyPromise = navigator.serviceWorker.ready;
+    const timeoutPromise = new Promise<null>((resolve) => {
+      window.setTimeout(() => resolve(null), timeoutMs);
+    });
+    return await Promise.race([readyPromise, timeoutPromise]);
+  } catch {
+    return null;
+  }
+}
+
 export function getDeviceLabel(): string {
   if (typeof navigator === 'undefined') return 'Admin Device';
   const ua = navigator.userAgent || '';
@@ -226,7 +247,16 @@ export async function syncAdminFcmToken(params: {
     }
 
     const messaging = messagingMod.getMessaging(app);
-    const swRegistration = await navigator.serviceWorker.ready;
+    const swRegistration = await getReadyServiceWorkerRegistration();
+    if (!swRegistration) {
+      return {
+        ok: true,
+        status: 'local-only',
+        token: null,
+        message:
+          'Foreground chime and booking alerts are active. Full background phone push notifications require the production PWA build.',
+      };
+    }
     const vapidKey = (import.meta.env.VITE_FIREBASE_VAPID_KEY as string | undefined)?.trim();
 
     let token = '';
@@ -353,7 +383,8 @@ export async function showBackgroundSystemNotificationFallback(params: {
   }
   try {
     if ('serviceWorker' in navigator) {
-      const reg = await navigator.serviceWorker.ready;
+      const reg = await getReadyServiceWorkerRegistration();
+      if (!reg) return;
       const adminBookingsUrl = new URL('./admin?tab=bookings', reg.scope).href;
       await reg.showNotification(params.title, {
         body: params.body,

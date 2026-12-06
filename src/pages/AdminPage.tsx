@@ -1302,7 +1302,10 @@ export function AdminPage() {
                         <div className="sm:col-span-2">
                           <dt className="text-dark-outline font-label text-[12px]">Preferred Time &amp; Timezone</dt>
                           <dd className="text-dark-on-surface">
-                            {booking.preferredTime} ({booking.timezone})
+                            {booking.preferredTime}
+                            {booking.timezone && booking.timezone !== booking.preferredTime
+                              ? ` (${booking.timezone})`
+                              : ''}
                           </dd>
                         </div>
                       </dl>

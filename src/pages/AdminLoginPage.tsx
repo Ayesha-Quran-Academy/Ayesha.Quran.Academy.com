@@ -107,16 +107,18 @@ export function AdminLoginPage() {
           )}
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <label className="flex flex-col gap-1.5">
+            <label className="flex flex-col gap-1.5" htmlFor="admin-email">
               <span className="font-label text-label-sm text-light-on-surface-card dark:text-dark-on-surface-card">
                 Admin email *
               </span>
               <input
+                id="admin-email"
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="seddingmy24@gmail.com"
+                placeholder="Enter email"
                 className="min-h-[44px] px-4 py-2.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
               />
             </label>
@@ -141,6 +143,7 @@ export function AdminLoginPage() {
                 id="admin-password"
                 type="password"
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter admin password"

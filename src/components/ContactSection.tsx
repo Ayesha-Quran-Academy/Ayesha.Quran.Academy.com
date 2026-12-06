@@ -73,7 +73,7 @@ export function ContactSection() {
         course: normalized.course,
         platform: normalized.platform,
         preferredTime: normalized.preferredTime || 'Flexible',
-        timezone: normalized.preferredTime || detectedTz,
+        timezone: detectedTz,
       });
       setSavedToPortal(true);
     } catch {

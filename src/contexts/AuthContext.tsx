@@ -342,7 +342,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         ok: false,
         message: isUnverifiedOwner
-          ? 'A verification link has been sent to seddingmy24@gmail.com. Verify your email first, or use "Admin Sign In with Google".'
+          ? 'A verification link has been sent to your administrator email address. Verify your email first, or use "Admin Sign In with Google".'
           : 'Access denied. Only accounts assigned role "admin" in Firestore (or admin custom claim) can sign in here.',
       };
     }

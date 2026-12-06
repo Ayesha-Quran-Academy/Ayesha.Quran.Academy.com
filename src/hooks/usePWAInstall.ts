@@ -133,20 +133,30 @@ export function usePWAInstall() {
     window.addEventListener('appinstalled', handleAppInstalled);
 
     let cancelled = false;
-    fetch(apkUrl, { method: 'HEAD', cache: 'no-store' })
-      .then((res) => {
-        if (cancelled) return;
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        if (res.ok && !contentType.includes('text/html')) {
-          setApkAvailable(true);
-        }
-      })
-      .catch(() => {
-        // Non-blocking: fall back to PWA prompt or install instructions
-      });
+    const controller = new AbortController();
+    const probeTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      fetch(apkUrl, { method: 'HEAD', cache: 'no-store', signal: controller.signal })
+        .then((res) => {
+          if (cancelled) return;
+          const contentType = (res.headers.get('content-type') || '').toLowerCase();
+          if (
+            res.status === 200 &&
+            res.headers.get('x-apk-available') !== 'false' &&
+            !contentType.includes('text/html')
+          ) {
+            setApkAvailable(true);
+          }
+        })
+        .catch(() => {
+          // Non-blocking: fall back to PWA prompt or install instructions
+        });
+    }, 150);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(probeTimer);
+      controller.abort();
       mq?.removeEventListener?.('change', checkMobile);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);

@@ -5,6 +5,13 @@ import './index.css';
 
 (window as Window & { __AQA_MOUNTED__?: boolean }).__AQA_MOUNTED__ = true;
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  registerSW({ immediate: true });
+  if (import.meta.env.PROD) {
+    registerSW({ immediate: true });
+  } else {
+    void navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+      .catch(() => undefined);
+  }
 }
 createRoot(document.getElementById('root')!).render(<App />);

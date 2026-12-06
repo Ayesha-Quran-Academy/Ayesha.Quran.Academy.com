@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -148,6 +148,8 @@ function getAiClient(): GoogleGenAI | null {
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -397,6 +399,38 @@ async function startServer() {
     }
   });
 
+  // Return JSON 404 for unknown /api/* paths rather than HTML SPA fallback
+  app.all('/api/*', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // Serve hosted files under /downloads/ directly (or return clean 204 on HEAD / 404 on GET instead of SPA HTML)
+  app.all('/downloads/:filename', (req: Request, res: Response) => {
+    const safeName = path.basename(String(req.params.filename || ''));
+    const baseDir = path.resolve(__dirname, isProduction ? 'dist' : 'public', 'downloads');
+    const candidate = path.resolve(baseDir, safeName);
+    const exists =
+      candidate.startsWith(baseDir + path.sep) &&
+      fs.existsSync(candidate) &&
+      fs.statSync(candidate).isFile();
+
+    if (!exists) {
+      if (req.method === 'HEAD') {
+        return res.status(204).set('X-Apk-Available', 'false').end();
+      }
+      return res.status(404).end();
+    }
+    if (req.method === 'HEAD') {
+      const stat = fs.statSync(candidate);
+      return res
+        .status(200)
+        .set('X-Apk-Available', 'true')
+        .set('Content-Length', String(stat.size))
+        .end();
+    }
+    return res.sendFile(candidate);
+  });
+
   if (!isProduction) {
     const { createServer } = await import('vite');
     const vite = await createServer({
@@ -406,16 +440,34 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    app.use(express.static(distDir, { fallthrough: true }));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  // Global Express error middleware prevents uncaught route errors from dropping sockets
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('Unhandled Express error:', err);
+    if (res.headersSent) {
+      return;
+    }
+    res.status(500).json({ error: 'Internal server error.' });
+  });
+
+  const httpServer = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Ayesha Quran Academy server listening on http://0.0.0.0:${PORT}`);
   });
+
+  // Keep timeouts strictly higher than reverse-proxy keepalive (~60s) to prevent ERR_CONNECTION_RESET
+  httpServer.keepAliveTimeout = 65000;
+  httpServer.headersTimeout = 66000;
+  httpServer.requestTimeout = 30000;
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled Promise rejection:', reason);
+});
 
 startServer().catch((err) => {
   console.error('Failed to start server:', err);

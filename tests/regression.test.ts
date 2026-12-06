@@ -235,6 +235,37 @@ describe('Regression: Security rules, mobile header logo & production build', ()
     const distDir = path.join(rootDir, 'dist');
     assert.equal(fs.existsSync(path.join(distDir, 'sounds', 'booking-chime.mp3')), true);
   });
+
+  it('never exposes private admin email in public UI placeholders or error messages and prevents connection resets', () => {
+    const adminLoginTsx = fs.readFileSync(
+      path.join(rootDir, 'src', 'pages', 'AdminLoginPage.tsx'),
+      'utf8'
+    );
+    assert.ok(adminLoginTsx.includes('placeholder="Enter email"'));
+    assert.equal(adminLoginTsx.includes('seddingmy24'), false);
+
+    const authCtx = fs.readFileSync(
+      path.join(rootDir, 'src', 'contexts', 'AuthContext.tsx'),
+      'utf8'
+    );
+    assert.equal(
+      authCtx.includes('sent to seddingmy24@gmail.com'),
+      false,
+      'Verification notice must not leak admin email'
+    );
+
+    const serverTs = fs.readFileSync(path.join(rootDir, 'server.ts'), 'utf8');
+    assert.ok(serverTs.includes('keepAliveTimeout = 65000'));
+    assert.ok(serverTs.includes('headersTimeout = 66000'));
+    assert.ok(serverTs.includes("app.set('trust proxy', 1)"));
+
+    const viteCfg = fs.readFileSync(path.join(rootDir, 'vite.config.ts'), 'utf8');
+    assert.ok(viteCfg.includes('enabled: false'));
+
+    const mainTsx = fs.readFileSync(path.join(rootDir, 'src', 'main.tsx'), 'utf8');
+    assert.ok(mainTsx.includes('import.meta.env.PROD'));
+    assert.ok(mainTsx.includes('getRegistrations'));
+  });
 });
 
 
