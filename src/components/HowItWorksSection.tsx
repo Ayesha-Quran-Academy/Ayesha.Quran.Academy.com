@@ -15,7 +15,7 @@ export function HowItWorksSection() {
           {TRIAL_STEPS.map((item) => (
             <div
               key={item.step}
-              className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 lg:p-6 flex flex-col gap-2 lg:gap-3"
+              className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 lg:p-6 flex flex-col gap-2 lg:gap-3"
             >
               <span className="font-label text-label-sm text-gold-on-light dark:text-gold-on-dark">
                 {item.step}

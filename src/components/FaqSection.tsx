@@ -15,7 +15,7 @@ export function FaqSection() {
           {FAQ_ITEMS.map((item) => (
             <details
               key={item.id}
-              className="group bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md overflow-hidden"
+              className="card-interactive group bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md overflow-hidden"
             >
               <summary className="flex items-center justify-between gap-3 lg:gap-4 min-h-[52px] px-4 py-3 lg:px-6 lg:py-4 cursor-pointer list-none font-label text-label-lg text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-light-primary transition-colors duration-state-change">
                 <span>{item.question}</span>

@@ -2,7 +2,6 @@ import { FormEvent, useState } from 'react';
 import {
   EMAIL_ADDRESS,
   PHONE_DISPLAY_INTL,
-  PHONE_DISPLAY_LOCAL,
   WHATSAPP_URL,
   YOUTUBE_URL,
 } from '../data/academyData';
@@ -46,12 +45,27 @@ export function ContactSection() {
 
   const handleCopyMessage = async () => {
     if (!submittedBooking) return;
+    const text = buildWhatsAppMessage(submittedBooking);
     try {
-      await navigator.clipboard.writeText(buildWhatsAppMessage(submittedBooking));
+      await navigator.clipboard.writeText(text);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      window.setTimeout(() => setCopied(false), 2500);
     } catch {
-      setCopied(false);
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        textarea.remove();
+        setCopied(ok);
+        if (ok) window.setTimeout(() => setCopied(false), 2500);
+      } catch {
+        setCopied(false);
+      }
     }
   };
 
@@ -84,13 +98,7 @@ export function ContactSection() {
                   href="tel:+923334674334"
                   className="text-body-lg font-semibold text-light-on-primary hover:text-gold-on-dark transition-colors duration-state-change"
                 >
-                  {PHONE_DISPLAY_LOCAL}
-                </a>
-                <a
-                  href="tel:+923334674334"
-                  className="text-body-md text-light-on-primary/90 hover:text-gold-on-dark transition-colors duration-state-change"
-                >
-                  International: {PHONE_DISPLAY_INTL}
+                  {PHONE_DISPLAY_INTL}
                 </a>
               </div>
             </div>
@@ -122,7 +130,7 @@ export function ContactSection() {
             href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-DEFAULT bg-brand-green text-light-on-primary border border-gold-on-dark/50 font-label text-label-lg hover:bg-brand-green/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-colors duration-state-change"
+            className="btn-interactive inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-DEFAULT bg-brand-green text-light-on-primary border border-gold-on-dark/50 font-label text-label-lg hover:bg-brand-green/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               chat
@@ -137,7 +145,7 @@ export function ContactSection() {
                 href={YOUTUBE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT bg-brand-green/50 border border-light-on-primary/15 text-light-on-primary hover:border-gold-on-dark hover:text-gold-on-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-colors duration-state-change"
+                className="btn-interactive inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT bg-brand-green/50 border border-light-on-primary/15 text-light-on-primary hover:border-gold-on-dark hover:text-gold-on-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   smart_display
@@ -301,7 +309,7 @@ export function ContactSection() {
                 <div className="sm:col-span-2 pt-2">
                   <button
                     type="submit"
-                    className="inline-flex items-center justify-center gap-2 min-h-[48px] w-full sm:w-auto px-8 py-3 rounded-DEFAULT bg-brand-green border border-gold-on-dark/40 text-dark-on-surface font-label text-label-lg hover:bg-brand-dark-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-colors duration-state-change cursor-pointer"
+                    className="btn-interactive inline-flex items-center justify-center gap-2 min-h-[48px] w-full sm:w-auto px-8 py-3 rounded-DEFAULT bg-brand-green border border-gold-on-dark/40 text-dark-on-surface font-label text-label-lg hover:bg-brand-dark-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                       send
@@ -386,7 +394,7 @@ export function ContactSection() {
                   href={whatsappBookingHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change"
+                  className="btn-interactive inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     chat
@@ -397,7 +405,7 @@ export function ContactSection() {
                 <button
                   type="button"
                   onClick={handleCopyMessage}
-                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted transition-colors duration-state-change cursor-pointer"
+                  className="btn-interactive inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     {copied ? 'done' : 'content_copy'}
@@ -408,7 +416,7 @@ export function ContactSection() {
                 <button
                   type="button"
                   onClick={() => setSubmittedBooking(null)}
-                  className="inline-flex items-center justify-center min-h-[48px] px-4 py-3 rounded-DEFAULT text-light-primary dark:text-gold-on-dark font-label text-label-lg hover:underline cursor-pointer"
+                  className="btn-interactive inline-flex items-center justify-center min-h-[48px] px-4 py-3 rounded-DEFAULT text-light-primary dark:text-gold-on-dark font-label text-label-lg hover:underline cursor-pointer"
                 >
                   Edit details
                 </button>

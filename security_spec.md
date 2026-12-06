@@ -6,6 +6,7 @@
 3. **Catalog Immutability for Non-Admins**: Documents in `/books/{bookId}` can be read publicly for the `/library` catalog, but `create`, `update`, and `delete` are strictly restricted to active admins with valid URL, category, language, and bounded field lengths.
 4. **Bookmark & Progress Ownership**: Every document under `/users/{userId}/bookmarks/{bookmarkId}` and `/users/{userId}/progress/{progressId}` belongs exclusively to `userId` and can only be read or written by that active, non-disabled user (`request.auth.uid == userId && incoming().userId == userId`).
 5. **Report Isolation**: Error reports under `/quranReports/{reportId}` can be created with `status: "open"`, valid bounds, and server timestamp, and can only be read, updated, or deleted by admins.
+6. **Trial Booking PII Isolation**: Free trial bookings under `/trialBookings/{bookingId}` can be created publicly with strict schema bounds (`status: "new"`, `createdAt == request.time`, valid phone digits & email), and can only be read, listed, updated (`status` only), or deleted by signed-in active admins.
 
 ## Dirty Dozen Payloads (Must Return PERMISSION_DENIED)
 1. **Self-Admin Escalation on Signup**: `create /users/attacker` with `{ uid: "attacker", name: "Attacker", email: "a@example.com", role: "admin", disabled: false, createdAt: serverTimestamp, updatedAt: serverTimestamp }`.

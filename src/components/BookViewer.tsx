@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfjsWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { useAuth } from '../contexts/AuthContext';
-import { saveBookProgress, upsertBookmark } from '../lib/firestoreService';
+import {
+  fetchUserBookmarks,
+  removeBookmark,
+  saveBookProgress,
+  upsertBookmark,
+} from '../lib/firestoreService';
 import { LibraryBook } from '../types/models';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
@@ -43,6 +48,27 @@ export function BookViewer({
   const [renderingPage, setRenderingPage] = useState<boolean>(false);
   const [viewerError, setViewerError] = useState<string | null>(null);
   const [bookmarkMessage, setBookmarkMessage] = useState<string | null>(null);
+  const [bookmarkedPages, setBookmarkedPages] = useState<Set<number>>(new Set());
+
+  useEffect(() => {
+    if (!user) {
+      setBookmarkedPages(new Set());
+      return;
+    }
+    fetchUserBookmarks(user.uid)
+      .then((list) => {
+        const pages = new Set<number>();
+        for (const item of list) {
+          if (item.type === 'book' && item.bookId === book.id && item.bookPage) {
+            pages.add(item.bookPage);
+          }
+        }
+        setBookmarkedPages(pages);
+      })
+      .catch(() => {
+        // Non-blocking
+      });
+  }, [user, book.id]);
 
   useEffect(() => {
     onClassModeChange?.(classMode);
@@ -216,6 +242,8 @@ export function BookViewer({
     }
   };
 
+  const isCurrentPageBookmarked = bookmarkedPages.has(currentPage);
+
   const handleBookmarkPage = async () => {
     if (!user) {
       setBookmarkMessage('Please sign in to bookmark book pages.');
@@ -223,17 +251,28 @@ export function BookViewer({
     }
     try {
       const safeId = `book_${book.id.replace(/[^a-zA-Z0-9_-]/g, '')}_${currentPage}`;
-      await upsertBookmark(user.uid, safeId, {
-        type: 'book',
-        title: `${book.title} — Page ${currentPage}`,
-        subtitle: `${book.category} · ${book.language}${book.author ? ` · ${book.author}` : ''}`,
-        bookId: book.id,
-        bookPage: currentPage,
-      });
-      setBookmarkMessage(`Bookmarked page ${currentPage}.`);
+      if (isCurrentPageBookmarked) {
+        await removeBookmark(user.uid, safeId);
+        setBookmarkedPages((prev) => {
+          const next = new Set(prev);
+          next.delete(currentPage);
+          return next;
+        });
+        setBookmarkMessage(`Removed bookmark for page ${currentPage}.`);
+      } else {
+        await upsertBookmark(user.uid, safeId, {
+          type: 'book',
+          title: `${book.title} — Page ${currentPage}`,
+          subtitle: `${book.category} · ${book.language}${book.author ? ` · ${book.author}` : ''}`,
+          bookId: book.id,
+          bookPage: currentPage,
+        });
+        setBookmarkedPages((prev) => new Set(prev).add(currentPage));
+        setBookmarkMessage(`Bookmarked page ${currentPage}.`);
+      }
       window.setTimeout(() => setBookmarkMessage(null), 3000);
     } catch {
-      setBookmarkMessage('Could not save bookmark. Please try again.');
+      setBookmarkMessage('Could not update bookmark. Please try again.');
     }
   };
 
@@ -426,12 +465,18 @@ export function BookViewer({
           <button
             type="button"
             onClick={() => void handleBookmarkPage()}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-DEFAULT border border-current/20 font-label text-label-sm cursor-pointer"
+            className={`btn-interactive inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-DEFAULT border font-label text-label-sm cursor-pointer ${
+              isCurrentPageBookmarked
+                ? 'bg-[#E8C77A] text-[#0E3029] border-[#E8C77A]'
+                : 'border-current/20'
+            }`}
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              bookmark_add
+              {isCurrentPageBookmarked ? 'bookmark' : 'bookmark_add'}
             </span>
-            <span className="hidden sm:inline">Bookmark</span>
+            <span className="hidden sm:inline">
+              {isCurrentPageBookmarked ? 'Saved' : 'Bookmark'}
+            </span>
           </button>
 
           {/* Class Mode */}
@@ -439,10 +484,10 @@ export function BookViewer({
             type="button"
             onClick={() => setClassMode((prev) => !prev)}
             aria-pressed={classMode}
-            className={`inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-DEFAULT font-label text-label-sm cursor-pointer ${
+            className={`btn-interactive inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-DEFAULT font-label text-label-sm cursor-pointer ${
               classMode
                 ? 'bg-[#E8C77A] text-[#0E3029]'
-                : 'bg-[#14473D] text-white'
+                : 'bg-[#14473D] text-[#EAF3EE]'
             }`}
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -456,7 +501,7 @@ export function BookViewer({
             type="button"
             onClick={() => void handleFullscreen()}
             aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-            className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-DEFAULT border border-current/20 cursor-pointer"
+            className="btn-interactive inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-DEFAULT border border-current/20 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               {isFullscreen ? 'close_fullscreen' : 'fullscreen'}
@@ -468,7 +513,7 @@ export function BookViewer({
       {bookmarkMessage && (
         <div
           role="status"
-          className="px-4 py-2 text-body-sm bg-[#14473D] text-white text-center"
+          className="px-4 py-2 text-body-sm bg-[#14473D] text-[#EAF3EE] text-center"
         >
           {bookmarkMessage}
         </div>

@@ -15,6 +15,7 @@ import { AboutSection } from '../src/components/AboutSection';
 import { ContactSection } from '../src/components/ContactSection';
 import { Footer } from '../src/components/Footer';
 import { Navbar } from '../src/components/Navbar';
+import { TopBar } from '../src/components/TopBar';
 import { AuthProvider } from '../src/contexts/AuthContext';
 import { RouterProvider } from '../src/lib/router';
 
@@ -220,12 +221,38 @@ describe('Functional: Compressed Logo & Static Assets', () => {
         )
       );
       assert.ok(html.includes('w-9 h-9 sm:w-10 sm:h-10 lg:w-12 lg:h-12'));
+      assert.ok(html.includes('aspect-square rounded-full'));
+      assert.ok(html.includes('object-cover object-center'));
       assert.ok(html.includes('id="mobile-menu-toggle"'));
       assert.ok(html.includes('Ayesha Quran Academy'));
       assert.ok(html.includes('Read Online'));
       assert.ok(html.includes('Quran'));
       assert.ok(html.includes('khalilfarah3@gmail.com'));
+      assert.ok(html.includes('id="footer-apk-install"'));
+      assert.ok(html.includes('id="footer-install-app-btn"'));
       assert.ok(html.includes('loading="lazy"'));
+
+      const footerHtml = renderToStaticMarkup(
+        React.createElement(
+          AuthProvider,
+          null,
+          React.createElement(RouterProvider, null, React.createElement(Footer, null))
+        )
+      );
+      const topBarHtml = renderToStaticMarkup(React.createElement(TopBar, null));
+      const contactHtml = renderToStaticMarkup(React.createElement(ContactSection, null));
+
+      assert.equal(footerHtml.match(/\+92 333 4674334/g)?.length, 1);
+      assert.equal(footerHtml.includes('0333 4674334'), false);
+      assert.equal(topBarHtml.match(/\+92 333 4674334/g)?.length, 1);
+      assert.equal(topBarHtml.includes('0333 4674334'), false);
+      assert.equal(contactHtml.match(/\+92 333 4674334/g)?.length, 1);
+      assert.equal(contactHtml.includes('0333 4674334'), false);
+      assert.ok(footerHtml.includes('Chat on WhatsApp'));
+      assert.ok(footerHtml.includes('https://wa.me/923334674334'));
+      assert.ok(footerHtml.includes('YouTube'));
+      assert.ok(footerHtml.includes('Instagram'));
+      assert.ok(footerHtml.includes('Facebook'));
     } finally {
       if (originalWindow === undefined) {
         delete (globalThis as { window?: unknown }).window;
@@ -235,3 +262,4 @@ describe('Functional: Compressed Logo & Static Assets', () => {
     }
   });
 });
+

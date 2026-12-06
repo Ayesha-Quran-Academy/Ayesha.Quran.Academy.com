@@ -84,3 +84,21 @@ export interface QuranErrorReport {
   status: 'open' | 'reviewed';
   createdAt?: Timestamp;
 }
+
+export type TrialBookingStatus = 'new' | 'contacted' | 'booked' | 'closed';
+
+export interface TrialBooking {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  country: string;
+  city: string;
+  studentAge: string;
+  course: string;
+  platform: string;
+  preferredTime: string;
+  timezone: string;
+  status: TrialBookingStatus;
+  createdAt?: Timestamp;
+}

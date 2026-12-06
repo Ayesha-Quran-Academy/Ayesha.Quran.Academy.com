@@ -21,13 +21,13 @@ export function AcademyLogo({
 
   const containerClass =
     variant === 'header'
-      ? `${sizeClass} rounded-full bg-brand-dark-green border-2 border-gold-on-dark flex items-center justify-center shrink-0 overflow-hidden shadow-sm`
-      : `${sizeClass} rounded-full bg-brand-dark-green border border-gold-on-dark flex items-center justify-center shrink-0 overflow-hidden`;
+      ? `${sizeClass} aspect-square rounded-full bg-brand-dark-green border-2 border-gold-on-dark flex items-center justify-center shrink-0 overflow-hidden shadow-sm transition-transform duration-200`
+      : `${sizeClass} aspect-square rounded-full bg-brand-dark-green border border-gold-on-dark flex items-center justify-center shrink-0 overflow-hidden`;
 
   return (
     <span className={containerClass}>
       {!imgFailed ? (
-        <picture className="w-full h-full block">
+        <picture className="w-full h-full rounded-full overflow-hidden block">
           <source srcSet={webpSrc} type="image/webp" />
           <img
             src={jpegSrc}
@@ -38,7 +38,7 @@ export function AcademyLogo({
             decoding="async"
             fetchPriority={variant === 'header' ? 'high' : 'low'}
             onError={() => setImgFailed(true)}
-            className="w-full h-full block object-cover object-center"
+            className="w-full h-full aspect-square rounded-full block object-cover object-center"
           />
         </picture>
       ) : (

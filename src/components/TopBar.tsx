@@ -1,8 +1,4 @@
-import {
-  EMAIL_ADDRESS,
-  PHONE_DISPLAY_INTL,
-  PHONE_DISPLAY_LOCAL,
-} from '../data/academyData';
+import { EMAIL_ADDRESS, PHONE_DISPLAY_INTL } from '../data/academyData';
 
 export function TopBar() {
   return (
@@ -16,21 +12,13 @@ export function TopBar() {
             call
           </span>
           <span className="text-body-sm text-light-on-primary">
-            Office, call and WhatsApp:{' '}
-            <a
-              href="tel:+923334674334"
-              className="font-semibold underline decoration-gold-on-dark/60 hover:text-gold-on-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-colors duration-state-change"
-            >
-              {PHONE_DISPLAY_LOCAL}
-            </a>{' '}
-            (international:{' '}
+            Office &amp; WhatsApp:{' '}
             <a
               href="tel:+923334674334"
               className="font-semibold underline decoration-gold-on-dark/60 hover:text-gold-on-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-colors duration-state-change"
             >
               {PHONE_DISPLAY_INTL}
             </a>
-            )
           </span>
         </div>
 

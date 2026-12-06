@@ -37,6 +37,16 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const ADMIN_OWNER_EMAIL = 'seddingmy24@gmail.com';
+
+function isVerifiedOwnerEmail(firebaseUser: User | null): boolean {
+  return Boolean(
+    firebaseUser?.email &&
+      firebaseUser.email.toLowerCase() === ADMIN_OWNER_EMAIL &&
+      firebaseUser.emailVerified
+  );
+}
+
 async function loadFirebaseRuntime() {
   const [authMod, firestoreMod, fb] = await Promise.all([
     import('firebase/auth'),
@@ -301,18 +311,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authMod.signOut(fb.auth);
       return { ok: false, message: 'This administrator account is disabled.' };
     }
-    const hasAdminPrivilege = loaded.role === 'admin' || claim;
+    const ownerVerified = isVerifiedOwnerEmail(firebaseUser);
+    const hasAdminPrivilege = loaded.role === 'admin' || claim || ownerVerified;
     if (!hasAdminPrivilege) {
+      const isUnverifiedOwner =
+        firebaseUser.email?.toLowerCase() === ADMIN_OWNER_EMAIL && !firebaseUser.emailVerified;
       await authMod.signOut(fb.auth);
       setUser(null);
       setProfile(null);
       setClaimIsAdmin(false);
       return {
         ok: false,
-        message:
-          'Access denied. Only accounts assigned role "admin" in Firestore (or admin custom claim) can sign in here.',
+        message: isUnverifiedOwner
+          ? 'Your administrator email must be verified first (or sign in using Admin Sign In with Google).'
+          : 'Access denied. Only accounts assigned role "admin" in Firestore (or admin custom claim) can sign in here.',
       };
     }
+    setUser(firebaseUser);
     setProfile(loaded);
     setClaimIsAdmin(claim);
     return { ok: true };
@@ -369,7 +384,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const isAdmin = Boolean(
-    user && profile && !profile.disabled && (profile.role === 'admin' || claimIsAdmin)
+    user &&
+      profile &&
+      !profile.disabled &&
+      (profile.role === 'admin' || claimIsAdmin || isVerifiedOwnerEmail(user))
   );
 
   return (

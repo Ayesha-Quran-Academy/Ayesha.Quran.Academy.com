@@ -111,7 +111,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => handleRouteClick('/bookmarks')}
-                className={`inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-DEFAULT border font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`btn-interactive inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-DEFAULT border font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer ${
                   pathname === '/bookmarks'
                     ? 'border-gold-on-dark bg-dark-surface-muted text-gold-on-dark'
                     : 'border-dark-outline-variant text-dark-on-surface-card hover:bg-dark-surface-muted'
@@ -127,7 +127,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => handleRouteClick('/admin')}
-                  className="inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-DEFAULT bg-brand-dark-green text-gold-on-dark border border-gold-on-dark/40 font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer"
+                  className="btn-interactive inline-flex items-center gap-1.5 min-h-[42px] px-3 rounded-DEFAULT bg-brand-dark-green text-gold-on-dark border border-gold-on-dark/40 font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     admin_panel_settings
@@ -139,7 +139,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="inline-flex items-center justify-center min-h-[42px] px-3.5 rounded-DEFAULT border border-dark-outline-variant text-dark-on-surface-card hover:bg-dark-surface-muted font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer"
+                className="btn-interactive inline-flex items-center justify-center min-h-[42px] px-3.5 rounded-DEFAULT border border-dark-outline-variant text-dark-on-surface-card hover:bg-dark-surface-muted font-label text-label-sm whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Logout
               </button>
@@ -149,7 +149,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => handleRouteClick('/login')}
-                className="inline-flex items-center justify-center min-h-[42px] px-4 rounded-DEFAULT border border-dark-primary text-dark-primary font-label text-label-sm hover:bg-dark-surface-muted whitespace-nowrap shrink-0 cursor-pointer"
+                className="btn-interactive inline-flex items-center justify-center min-h-[42px] px-4 rounded-DEFAULT border border-dark-primary text-dark-primary font-label text-label-sm hover:bg-dark-surface-muted whitespace-nowrap shrink-0 cursor-pointer"
               >
                 Sign In / Sign Up
               </button>
@@ -160,7 +160,7 @@ export function Navbar() {
                   e.preventDefault();
                   handleSectionClick('contact');
                 }}
-                className="inline-flex items-center justify-center min-h-[42px] px-5 py-2 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-opacity duration-state-change whitespace-nowrap shrink-0"
+                className="btn-interactive inline-flex items-center justify-center min-h-[42px] px-5 py-2 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark whitespace-nowrap shrink-0"
               >
                 Free trial
               </a>
@@ -176,7 +176,7 @@ export function Navbar() {
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-menu-panel"
             aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-DEFAULT border border-dark-outline-variant bg-dark-surface-card text-dark-on-surface cursor-pointer"
+            className="btn-interactive inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-DEFAULT border border-dark-outline-variant bg-dark-surface-card text-dark-on-surface cursor-pointer"
           >
             <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
               {mobileMenuOpen ? 'close' : 'menu'}
@@ -188,7 +188,7 @@ export function Navbar() {
       {mobileMenuOpen && (
         <div
           id="mobile-menu-panel"
-          className="lg:hidden border-t border-dark-outline-variant bg-dark-surface-card px-gutter-md py-4"
+          className="page-enter lg:hidden border-t border-dark-outline-variant bg-dark-surface-card px-gutter-md py-4"
         >
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             <a

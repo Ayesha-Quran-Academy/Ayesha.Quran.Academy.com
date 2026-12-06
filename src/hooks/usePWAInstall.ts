@@ -75,10 +75,12 @@ export function usePWAInstall() {
   const [isDismissed, setIsDismissed] = useState<boolean>(() => readStorageFlag(DISMISS_STORAGE_KEY));
   const [isMobile, setIsMobile] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return (
-      window.matchMedia('(max-width: 767px)').matches ||
-      isMobileUserAgent(window.navigator.userAgent || '')
-    );
+    const narrow =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 767px)').matches
+        : false;
+    const ua = typeof window.navigator !== 'undefined' ? window.navigator.userAgent || '' : '';
+    return narrow || isMobileUserAgent(ua);
   });
   const [isAndroid, setIsAndroid] = useState<boolean>(false);
   const [isIOS, setIsIOS] = useState<boolean>(false);
@@ -88,24 +90,27 @@ export function usePWAInstall() {
   const [showAndroidFallbackGuide, setShowAndroidFallbackGuide] = useState<boolean>(false);
 
   useEffect(() => {
-    const ua = window.navigator.userAgent || '';
+    const ua = typeof window.navigator !== 'undefined' ? window.navigator.userAgent || '' : '';
     const androidDevice = isAndroidUserAgent(ua);
     const iosDevice = isIOSUserAgent(ua);
     setIsAndroid(androidDevice);
     setIsIOS(iosDevice);
 
+    const hasMatchMedia = typeof window.matchMedia === 'function';
     const checkMobile = () => {
-      const mobileScreen = window.matchMedia('(max-width: 767px)').matches;
+      const mobileScreen = hasMatchMedia
+        ? window.matchMedia('(max-width: 767px)').matches
+        : false;
       setIsMobile(mobileScreen && (isMobileUserAgent(ua) || mobileScreen));
     };
     checkMobile();
 
-    const mq = window.matchMedia('(max-width: 767px)');
-    mq.addEventListener('change', checkMobile);
+    const mq = hasMatchMedia ? window.matchMedia('(max-width: 767px)') : null;
+    mq?.addEventListener?.('change', checkMobile);
 
     const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      (hasMatchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      (window.navigator as Navigator & { standalone?: boolean })?.standalone === true ||
       Boolean((window as Window & { Capacitor?: unknown }).Capacitor) ||
       readStorageFlag(INSTALLED_STORAGE_KEY);
 
@@ -128,23 +133,21 @@ export function usePWAInstall() {
     window.addEventListener('appinstalled', handleAppInstalled);
 
     let cancelled = false;
-    if (androidDevice) {
-      fetch(apkUrl, { method: 'HEAD' })
-        .then((res) => {
-          if (cancelled) return;
-          const contentType = (res.headers.get('content-type') || '').toLowerCase();
-          if (res.ok && !contentType.includes('text/html')) {
-            setApkAvailable(true);
-          }
-        })
-        .catch(() => {
-          // Non-blocking: fall back to PWA prompt or manual instructions
-        });
-    }
+    fetch(apkUrl, { method: 'HEAD', cache: 'no-store' })
+      .then((res) => {
+        if (cancelled) return;
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.ok && !contentType.includes('text/html')) {
+          setApkAvailable(true);
+        }
+      })
+      .catch(() => {
+        // Non-blocking: fall back to PWA prompt or install instructions
+      });
 
     return () => {
       cancelled = true;
-      mq.removeEventListener('change', checkMobile);
+      mq?.removeEventListener?.('change', checkMobile);
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
@@ -173,10 +176,10 @@ export function usePWAInstall() {
 
     let triggeredSomething = false;
 
-    if (isAndroid && apkAvailable) {
+    if (apkAvailable) {
       triggerApkDownload();
       setStatusMessage(
-        'APK download started. Open the downloaded file to install the Android app.'
+        'APK download started. Open the downloaded file to install Ayesha Quran Academy on Android.'
       );
       triggeredSomething = true;
     }
@@ -190,6 +193,7 @@ export function usePWAInstall() {
           setIsInstalled(true);
           setDeferredPrompt(null);
           writeStorageFlag(INSTALLED_STORAGE_KEY);
+          setStatusMessage('Ayesha Quran Academy has been installed.');
         }
       } catch {
         // Ignore prompt dismissal errors
@@ -199,7 +203,7 @@ export function usePWAInstall() {
     if (!triggeredSomething) {
       setShowAndroidFallbackGuide(true);
     }
-  }, [apkAvailable, deferredPrompt, isAndroid, isIOS, triggerApkDownload]);
+  }, [apkAvailable, deferredPrompt, isIOS, triggerApkDownload]);
 
   return {
     apkUrl,

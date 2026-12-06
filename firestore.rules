@@ -147,6 +147,31 @@ service cloud.firestore {
              data.createdAt is timestamp;
     }
 
+    function isValidTrialBooking(data) {
+      return data.keys().hasAll([
+               'name', 'phone', 'email', 'country', 'city',
+               'studentAge', 'course', 'platform', 'preferredTime', 'timezone',
+               'status', 'createdAt'
+             ]) &&
+             data.keys().hasOnly([
+               'name', 'phone', 'email', 'country', 'city',
+               'studentAge', 'course', 'platform', 'preferredTime', 'timezone',
+               'status', 'createdAt'
+             ]) &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+             data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 20 && data.phone.matches('^[+]?[0-9]{7,18}$') &&
+             data.email is string && data.email.size() >= 5 && data.email.size() <= 200 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$') &&
+             data.country is string && data.country.size() >= 2 && data.country.size() <= 100 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 100 &&
+             data.studentAge is string && data.studentAge.size() >= 1 && data.studentAge.size() <= 40 &&
+             data.course is string && data.course.size() >= 2 && data.course.size() <= 80 &&
+             data.platform is string && data.platform.size() >= 2 && data.platform.size() <= 60 &&
+             data.preferredTime is string && data.preferredTime.size() >= 1 && data.preferredTime.size() <= 80 &&
+             data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 80 &&
+             data.status in ['new', 'contacted', 'booked', 'closed'] &&
+             data.createdAt is timestamp;
+    }
+
     // --- Collection Rules ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -251,6 +276,34 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['status']);
 
       allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    match /trialBookings/{bookingId} {
+      allow get: if isValidId(bookingId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(bookingId) &&
+        isValidTrialBooking(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+
+      allow update: if isValidId(bookingId) &&
+        isAdmin() &&
+        isValidTrialBooking(incoming()) &&
+        incoming().name == existing().name &&
+        incoming().phone == existing().phone &&
+        incoming().email == existing().email &&
+        incoming().country == existing().country &&
+        incoming().city == existing().city &&
+        incoming().studentAge == existing().studentAge &&
+        incoming().course == existing().course &&
+        incoming().platform == existing().platform &&
+        incoming().preferredTime == existing().preferredTime &&
+        incoming().timezone == existing().timezone &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isValidId(bookingId) && isAdmin();
     }
   }
 }

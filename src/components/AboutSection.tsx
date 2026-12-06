@@ -69,7 +69,7 @@ export function AboutSection() {
               href={WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 min-h-[48px] lg:min-h-[44px] w-full sm:w-auto px-6 py-3 rounded-DEFAULT bg-brand-green border border-gold-on-dark/40 text-dark-on-surface font-label text-label-lg hover:bg-brand-dark-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-colors duration-state-change"
+              className="btn-interactive inline-flex items-center justify-center gap-2 min-h-[48px] lg:min-h-[44px] w-full sm:w-auto px-6 py-3 rounded-DEFAULT bg-brand-green border border-gold-on-dark/40 text-dark-on-surface font-label text-label-lg hover:bg-brand-dark-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 chat

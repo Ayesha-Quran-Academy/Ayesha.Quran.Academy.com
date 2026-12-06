@@ -91,4 +91,18 @@ export const DIRTY_DOZEN_SECURITY_CASES: SecurityAuditCase[] = [
     expectedOutcome: 'PERMISSION_DENIED',
     reason: 'Report create strictly enforces incoming().createdAt == request.time.',
   },
+  {
+    name: 'Trial Booking PII Scraping by Non-Admin',
+    operation: 'list',
+    path: '/trialBookings',
+    expectedOutcome: 'PERMISSION_DENIED',
+    reason: 'Reading or listing /trialBookings is strictly limited to isAdmin().',
+  },
+  {
+    name: 'Trial Booking Status Spoofing on Create',
+    operation: 'create',
+    path: '/trialBookings/booking1',
+    expectedOutcome: 'PERMISSION_DENIED',
+    reason: 'Public create enforces incoming().status == "new" and isValidTrialBooking().',
+  },
 ];

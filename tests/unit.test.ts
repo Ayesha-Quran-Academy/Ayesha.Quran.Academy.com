@@ -29,6 +29,16 @@ import {
 } from '../src/hooks/usePWAInstall';
 import { BOOK_CATEGORIES, BOOK_LANGUAGES, LibraryBook } from '../src/types/models';
 import { EMAIL_ADDRESS, PHONE_DISPLAY_INTL, WHATSAPP_URL } from '../src/data/academyData';
+import {
+  BOOKING_CONFIRMED_REPLY,
+  detectVisitorLanguage,
+  extractCountryAndCity,
+  extractTimeAndTimezone,
+  INITIAL_BOOKING_DRAFT,
+  isValidBookingEmail,
+  isValidBookingPhone,
+  processFallbackTurn,
+} from '../src/lib/trialBookingChat';
 
 describe('Unit: Router path & GitHub Pages subpath resolution', () => {
   it('normalizes trailing slashes and /index.html suffixes', () => {
@@ -275,3 +285,167 @@ describe('Unit: Mobile Install Banner visibility & device detection', () => {
     );
   });
 });
+
+describe('Unit: AI Chatbot validation, language detection & 8-step guided booking', () => {
+  it('validates phone numbers (digits + optional +) and email format strictly', () => {
+    assert.equal(isValidBookingPhone('+923334674334'), true);
+    assert.equal(isValidBookingPhone('44 7700 900077'), true);
+    assert.equal(isValidBookingPhone('abc123456'), false);
+    assert.equal(isValidBookingPhone('123'), false);
+
+    assert.equal(isValidBookingEmail('parent@example.com'), true);
+    assert.equal(isValidBookingEmail('invalid-email'), false);
+    assert.equal(isValidBookingEmail('a@b'), false);
+  });
+
+  it('detects English, Urdu script, and Roman Urdu correctly', () => {
+    assert.equal(detectVisitorLanguage('Hello, I want to book a trial'), 'en');
+    assert.equal(detectVisitorLanguage('السلام علیکم مجھے کلاس لینی ہے'), 'ur');
+    assert.equal(detectVisitorLanguage('Assalam o alaikum, mera naam Ali hai'), 'roman_ur');
+  });
+
+  it('parses country/city and time/timezone pairs cleanly', () => {
+    assert.deepEqual(extractCountryAndCity('UK, London'), { country: 'UK', city: 'London' });
+    assert.deepEqual(extractTimeAndTimezone('5:00 PM UK time'), {
+      preferredTime: '5:00 PM',
+      timezone: 'UK time',
+    });
+  });
+
+  it('collects all 8 steps, rejects bad phone/email, asks confirmation, and confirms only on yes', () => {
+    let state = processFallbackTurn({
+      text: 'I want to book a free trial',
+      draft: { ...INITIAL_BOOKING_DRAFT },
+      awaitingConfirmation: false,
+      inBookingFlow: false,
+    });
+    assert.equal(state.inBookingFlow, true);
+    assert.match(state.reply, /full name/i);
+
+    // 1. Name
+    state = processFallbackTurn({
+      text: 'Fatima Khan',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.draft.name, 'Fatima Khan');
+    assert.match(state.reply, /phone/i);
+
+    // 2. Invalid phone rejected politely
+    state = processFallbackTurn({
+      text: 'call me soon',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.draft.phone, '');
+    assert.match(state.reply, /digits only/i);
+
+    // 2b. Valid phone
+    state = processFallbackTurn({
+      text: '+447700900077',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.draft.phone, '+447700900077');
+
+    // 3. Invalid email rejected
+    state = processFallbackTurn({
+      text: 'notanemail',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.draft.email, '');
+
+    // 3b. Valid email
+    state = processFallbackTurn({
+      text: 'fatima@example.co.uk',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.draft.email, 'fatima@example.co.uk');
+
+    // 4. Country & city
+    state = processFallbackTurn({
+      text: 'UK, Birmingham',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.draft.country, 'UK');
+    assert.equal(state.draft.city, 'Birmingham');
+
+    // 5. Student age
+    state = processFallbackTurn({
+      text: '8 years',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.draft.studentAge, '8 years');
+
+    // 6. Course
+    state = processFallbackTurn({
+      text: 'Tajweed',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.draft.course, 'Tajweed');
+
+    // 7. Platform
+    state = processFallbackTurn({
+      text: 'Zoom',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.draft.platform, 'Zoom');
+
+    // 8. Preferred time & timezone -> summary + confirmation question
+    state = processFallbackTurn({
+      text: '6:00 PM GMT',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(state.readyToConfirm, true);
+    assert.equal(state.shouldSubmit, false);
+    assert.match(state.reply, /Shall I confirm this booking\?/);
+
+    // Final confirmation
+    const finalTurn = processFallbackTurn({
+      text: 'Yes',
+      draft: state.draft,
+      awaitingConfirmation: state.readyToConfirm,
+      inBookingFlow: state.inBookingFlow,
+    });
+    assert.equal(finalTurn.shouldSubmit, true);
+    assert.equal(finalTurn.reply, BOOKING_CONFIRMED_REPLY);
+  });
+
+  it('offers WhatsApp instead of inventing tuition pricing and blocks honeypot spam', () => {
+    const feeTurn = processFallbackTurn({
+      text: 'What is the monthly fee?',
+      draft: { ...INITIAL_BOOKING_DRAFT },
+      awaitingConfirmation: false,
+      inBookingFlow: false,
+    });
+    assert.equal(feeTurn.offerWhatsApp, true);
+    assert.equal(feeTurn.shouldSubmit, false);
+
+    const spamTurn = processFallbackTurn({
+      text: 'Buy links',
+      draft: { ...INITIAL_BOOKING_DRAFT },
+      awaitingConfirmation: false,
+      inBookingFlow: false,
+      honeypot: 'http://spam.example',
+    });
+    assert.equal(spamTurn.shouldSubmit, false);
+  });
+});
+

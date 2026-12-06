@@ -271,6 +271,87 @@
         }
       },
       "required": ["surahNumber", "ayahNumber", "description", "reporterEmail", "userId", "status", "createdAt"]
+    },
+    "TrialBooking": {
+      "title": "TrialBooking",
+      "description": "Free 3-day trial class booking submitted by a visitor through the Academy Assistant or fallback form.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 20,
+          "pattern": "^[+]?[0-9]{7,18}$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 200,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$"
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "studentAge": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "course": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "preferredTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "booked", "closed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "phone",
+        "email",
+        "country",
+        "city",
+        "studentAge",
+        "course",
+        "platform",
+        "preferredTime",
+        "timezone",
+        "status",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -293,6 +374,10 @@
     "/quranReports/{reportId}": {
       "schema": { "$ref": "#/entities/QuranErrorReport" },
       "description": "Error reports submitted from the Quran reader, readable and manageable only by admins."
+    },
+    "/trialBookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/TrialBooking" },
+      "description": "Free trial class booking requests created by visitors and managed strictly by admins."
     }
   }
 }

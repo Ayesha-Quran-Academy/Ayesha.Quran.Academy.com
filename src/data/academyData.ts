@@ -7,6 +7,8 @@ export const PHONE_DISPLAY_LOCAL = '0333 4674334';
 export const PHONE_DISPLAY_INTL = '+92 333 4674334';
 export const EMAIL_ADDRESS = 'khalilfarah3@gmail.com';
 export const YOUTUBE_URL = 'https://www.youtube.com/@ayeshaquranacademy9228';
+export const INSTAGRAM_URL = 'https://www.instagram.com/ayeshaquranacademy/';
+export const FACEBOOK_URL = 'https://www.facebook.com/ayeshaquranacademy/';
 
 export interface CourseItem {
   id: string;

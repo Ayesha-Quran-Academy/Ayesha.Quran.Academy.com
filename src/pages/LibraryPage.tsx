@@ -23,6 +23,7 @@ export function LibraryPage() {
   const [initialViewerPage, setInitialViewerPage] = useState<number>(1);
   const [classModeActive, setClassModeActive] = useState(false);
   const [lastBookProgress, setLastBookProgress] = useState<ReadingProgress | null>(null);
+  const [resumeNotice, setResumeNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -121,7 +122,7 @@ export function LibraryPage() {
           <button
             type="button"
             onClick={() => navigate('/quran')}
-            className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg hover:opacity-90 cursor-pointer"
+            className="btn-interactive inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg hover:opacity-90 cursor-pointer"
           >
             <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
               menu_book
@@ -140,16 +141,24 @@ export function LibraryPage() {
               <p className="font-headline text-headline-sm">
                 {lastBookProgress.bookTitle} · Page {lastBookProgress.currentPage || 1}
               </p>
+              {resumeNotice && (
+                <p role="status" className="text-body-sm text-dark-error">
+                  {resumeNotice}
+                </p>
+              )}
             </div>
             <button
               type="button"
               onClick={() => {
+                setResumeNotice(null);
                 const match = books.find((b) => b.id === lastBookProgress.bookId);
                 if (match) {
                   openBook(match, lastBookProgress.currentPage || 1);
+                } else {
+                  setResumeNotice('This book is no longer available in the catalog.');
                 }
               }}
-              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg cursor-pointer"
+              className="btn-interactive inline-flex items-center gap-2 min-h-[44px] px-5 py-2 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg cursor-pointer"
             >
               <span>Resume Reading</span>
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -251,13 +260,26 @@ export function LibraryPage() {
                 ? 'An academy administrator can upload PDF books, Quran PDFs, and study sheets from the Admin Panel.'
                 : 'Try clearing your search or selecting another category.'}
             </p>
+            {books.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedCategory('All');
+                  setSelectedLanguage('All');
+                }}
+                className="btn-interactive mt-1 min-h-[40px] px-4 py-2 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-sm cursor-pointer"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
             {filteredBooks.map((book) => (
               <article
                 key={book.id}
-                className="h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex flex-col justify-between gap-4"
+                className="card-interactive h-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex flex-col justify-between gap-4"
               >
                 <div className="flex flex-col gap-4">
                   <div className="h-44 rounded-sm overflow-hidden bg-light-surface-muted dark:bg-dark-surface-muted border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
@@ -305,7 +327,7 @@ export function LibraryPage() {
                 <button
                   type="button"
                   onClick={() => openBook(book, 1)}
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] w-full px-4 py-2 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green transition-colors duration-state-change cursor-pointer"
+                  className="btn-interactive inline-flex items-center justify-center gap-2 min-h-[44px] w-full px-4 py-2 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     chrome_reader_mode

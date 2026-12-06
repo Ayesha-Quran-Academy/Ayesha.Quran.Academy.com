@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import {
   createBookWithUpload,
@@ -7,9 +7,11 @@ import {
   fetchAllUsersAdmin,
   fetchBooks,
   fetchQuranReportsAdmin,
+  subscribeTrialBookingsAdmin,
   toggleUserDisabledAdmin,
   updateBookMetadata,
   updateReportStatusAdmin,
+  updateTrialBookingStatusAdmin,
 } from '../lib/firestoreService';
 import { useRouter } from '../lib/router';
 import {
@@ -19,23 +21,39 @@ import {
   BookLanguage,
   LibraryBook,
   QuranErrorReport,
+  TrialBooking,
+  TrialBookingStatus,
   UserProfile,
 } from '../types/models';
 
-type AdminTab = 'books' | 'users' | 'reports';
+type AdminTab = 'books' | 'bookings' | 'users' | 'reports';
+
+const MAX_MAIN_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_COVER_FILE_BYTES = 10 * 1024 * 1024;
 
 export function AdminPage() {
   const { user, isAdmin, authReady } = useAuth();
   const { navigate } = useRouter();
 
+  const mainFileInputRef = useRef<HTMLInputElement>(null);
+  const coverFileInputRef = useRef<HTMLInputElement>(null);
+
   const [activeTab, setActiveTab] = useState<AdminTab>('books');
   const [books, setBooks] = useState<LibraryBook[]>([]);
+  const [trialBookings, setTrialBookings] = useState<TrialBooking[]>([]);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [reports, setReports] = useState<QuranErrorReport[]>([]);
   const [stats, setStats] = useState({ totalUsers: 0, totalBooks: 0, totalUploads: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [bookingSearch, setBookingSearch] = useState('');
+  const [userSearch, setUserSearch] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingBookId, setDeletingBookId] = useState<string | null>(null);
+  const [togglingUid, setTogglingUid] = useState<string | null>(null);
+  const [updatingBookingId, setUpdatingBookingId] = useState<string | null>(null);
 
   // Form state for uploading / editing a book
   const [editingBook, setEditingBook] = useState<LibraryBook | null>(null);
@@ -55,40 +73,72 @@ export function AdminPage() {
     }
   }, [authReady, isAdmin, navigate]);
 
-  const loadAdminData = async () => {
+  const loadAdminData = useCallback(async () => {
     setLoading(true);
     setError(null);
-    try {
-      const [bookList, userList, reportList, counts] = await Promise.all([
-        fetchBooks(),
-        fetchAllUsersAdmin(),
-        fetchQuranReportsAdmin(),
-        fetchAdminCounts(),
-      ]);
-      setBooks(bookList);
-      setUsers(userList);
-      setReports(reportList);
-      const coverUploads = bookList.filter((b) => Boolean(b.coverStoragePath)).length;
-      setStats({
-        totalUsers: Math.max(counts.totalUsers, userList.length),
-        totalBooks: Math.max(counts.totalBooks, bookList.length),
-        totalUploads: bookList.length + coverUploads,
-      });
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Failed to load admin data. Check your Firestore permissions.'
-      );
-    } finally {
-      setLoading(false);
+    const [booksRes, usersRes, reportsRes, countsRes] = await Promise.allSettled([
+      fetchBooks(),
+      fetchAllUsersAdmin(),
+      fetchQuranReportsAdmin(),
+      fetchAdminCounts(),
+    ]);
+
+    const failures: string[] = [];
+
+    const nextBooks = booksRes.status === 'fulfilled' ? booksRes.value : [];
+    if (booksRes.status === 'rejected') {
+      failures.push('Books catalog could not load');
+    } else {
+      setBooks(nextBooks);
     }
-  };
+
+    const nextUsers = usersRes.status === 'fulfilled' ? usersRes.value : [];
+    if (usersRes.status === 'rejected') {
+      failures.push('User directory could not load');
+    } else {
+      setUsers(nextUsers);
+    }
+
+    if (reportsRes.status === 'rejected') {
+      failures.push('Quran reports could not load');
+    } else {
+      setReports(reportsRes.value);
+    }
+
+    const counts =
+      countsRes.status === 'fulfilled'
+        ? countsRes.value
+        : { totalUsers: nextUsers.length, totalBooks: nextBooks.length };
+
+    const coverUploads = nextBooks.filter((b) => Boolean(b.coverStoragePath)).length;
+    setStats({
+      totalUsers: Math.max(counts.totalUsers, nextUsers.length),
+      totalBooks: Math.max(counts.totalBooks, nextBooks.length),
+      totalUploads: nextBooks.length + coverUploads,
+    });
+
+    if (failures.length > 0) {
+      setError(
+        `${failures.join('. ')}. Check that Firestore & Storage rules are deployed and your admin email is verified.`
+      );
+    }
+
+    setLoading(false);
+  }, []);
 
   useEffect(() => {
     if (authReady && isAdmin) {
       void loadAdminData();
     }
+  }, [authReady, isAdmin, loadAdminData]);
+
+  useEffect(() => {
+    if (!authReady || !isAdmin) return undefined;
+    const unsubscribe = subscribeTrialBookingsAdmin(
+      (list) => setTrialBookings(list),
+      (err) => setError((prev) => prev || err.message)
+    );
+    return () => unsubscribe();
   }, [authReady, isAdmin]);
 
   const resetForm = () => {
@@ -100,6 +150,8 @@ export function AdminPage() {
     setDescription('');
     setMainFile(null);
     setCoverFile(null);
+    if (mainFileInputRef.current) mainFileInputRef.current.value = '';
+    if (coverFileInputRef.current) coverFileInputRef.current.value = '';
   };
 
   const handleEditStart = (book: LibraryBook) => {
@@ -111,7 +163,10 @@ export function AdminPage() {
     setDescription(book.description || '');
     setMainFile(null);
     setCoverFile(null);
+    if (mainFileInputRef.current) mainFileInputRef.current.value = '';
+    if (coverFileInputRef.current) coverFileInputRef.current.value = '';
     setStatusMessage(null);
+    setError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -129,9 +184,22 @@ export function AdminPage() {
       setError('Please choose a PDF file or image to upload.');
       return;
     }
+    if (mainFile && mainFile.size === 0) {
+      setError('The selected PDF or image file is empty (0 bytes).');
+      return;
+    }
+    if (mainFile && mainFile.size >= MAX_MAIN_FILE_BYTES) {
+      setError('Main PDF or image must be smaller than 50 MB.');
+      return;
+    }
+    if (coverFile && coverFile.size >= MAX_COVER_FILE_BYTES) {
+      setError('Cover image must be smaller than 10 MB.');
+      return;
+    }
 
     setUploading(true);
     try {
+      const savedTitle = title.trim();
       if (editingBook) {
         await updateBookMetadata(
           editingBook,
@@ -139,7 +207,7 @@ export function AdminPage() {
           mainFile,
           coverFile
         );
-        setStatusMessage(`Updated "${title.trim()}" successfully.`);
+        setStatusMessage(`Updated "${savedTitle}" successfully.`);
       } else if (mainFile) {
         await createBookWithUpload(
           mainFile,
@@ -147,7 +215,7 @@ export function AdminPage() {
           { title, author, category, language, description },
           user.uid
         );
-        setStatusMessage(`Uploaded "${title.trim()}" to the library.`);
+        setStatusMessage(`Uploaded "${savedTitle}" to the library.`);
       }
       resetForm();
       await loadAdminData();
@@ -165,13 +233,17 @@ export function AdminPage() {
   const handleDeleteBook = async (book: LibraryBook) => {
     setError(null);
     setStatusMessage(null);
+    setDeletingBookId(book.id);
     try {
       await deleteBookAndFiles(book);
+      setConfirmDeleteId(null);
       setStatusMessage(`Deleted "${book.title}".`);
       if (editingBook?.id === book.id) resetForm();
       await loadAdminData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not delete book.');
+    } finally {
+      setDeletingBookId(null);
     }
   };
 
@@ -182,6 +254,7 @@ export function AdminPage() {
     }
     setError(null);
     setStatusMessage(null);
+    setTogglingUid(targetUser.uid);
     try {
       await toggleUserDisabledAdmin(targetUser.uid, !targetUser.disabled);
       setUsers((prev) =>
@@ -194,6 +267,8 @@ export function AdminPage() {
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update user status.');
+    } finally {
+      setTogglingUid(null);
     }
   };
 
@@ -204,10 +279,70 @@ export function AdminPage() {
       setReports((prev) =>
         prev.map((r) => (r.id === report.id ? { ...r, status: nextStatus } : r))
       );
+      setStatusMessage(
+        `Marked Surah ${report.surahNumber}, Ayah ${report.ayahNumber} report as ${nextStatus}.`
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not update report status.');
     }
   };
+
+  const handleBookingStatusChange = async (
+    booking: TrialBooking,
+    nextStatus: TrialBookingStatus
+  ) => {
+    if (booking.status === nextStatus) return;
+    setError(null);
+    setStatusMessage(null);
+    setUpdatingBookingId(booking.id);
+    try {
+      await updateTrialBookingStatusAdmin(booking.id, nextStatus);
+      setTrialBookings((prev) =>
+        prev.map((b) => (b.id === booking.id ? { ...b, status: nextStatus } : b))
+      );
+      setStatusMessage(`Marked trial request from "${booking.name}" as ${nextStatus}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update booking status.');
+    } finally {
+      setUpdatingBookingId(null);
+    }
+  };
+
+  const newBookingsCount = useMemo(
+    () => trialBookings.filter((b) => b.status === 'new').length,
+    [trialBookings]
+  );
+
+  const filteredBookings = useMemo(() => {
+    const q = bookingSearch.trim().toLowerCase();
+    if (!q) return trialBookings;
+    return trialBookings.filter(
+      (b) => b.name.toLowerCase().includes(q) || b.phone.toLowerCase().includes(q)
+    );
+  }, [trialBookings, bookingSearch]);
+
+  const filteredBooks = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    if (!q) return books;
+    return books.filter(
+      (b) =>
+        b.title.toLowerCase().includes(q) ||
+        b.author.toLowerCase().includes(q) ||
+        b.category.toLowerCase().includes(q) ||
+        b.language.toLowerCase().includes(q)
+    );
+  }, [books, catalogSearch]);
+
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        u.name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.role.toLowerCase().includes(q)
+    );
+  }, [users, userSearch]);
 
   if (!authReady || !isAdmin) {
     return (
@@ -234,8 +369,20 @@ export function AdminPage() {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
+              disabled={loading}
+              onClick={() => void loadAdminData()}
+              className="btn-interactive inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT border border-dark-outline-variant bg-dark-surface-card text-dark-on-surface font-label text-label-sm hover:bg-dark-surface-muted disabled:opacity-50 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                refresh
+              </span>
+              <span>{loading ? 'Refreshing...' : 'Refresh Data'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => navigate('/library')}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-sm hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
+              className="btn-interactive inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-sm hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                 auto_stories
@@ -246,8 +393,8 @@ export function AdminPage() {
         </div>
 
         {/* Stats Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6">
-          <div className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex items-center gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
+          <div className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex items-center gap-4">
             <div className="w-12 h-12 rounded-DEFAULT bg-light-surface-muted dark:bg-dark-surface-muted flex items-center justify-center text-light-primary dark:text-gold-on-dark shrink-0">
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
                 group
@@ -263,7 +410,7 @@ export function AdminPage() {
             </div>
           </div>
 
-          <div className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex items-center gap-4">
+          <div className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex items-center gap-4">
             <div className="w-12 h-12 rounded-DEFAULT bg-light-surface-muted dark:bg-dark-surface-muted flex items-center justify-center text-light-primary dark:text-gold-on-dark shrink-0">
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
                 menu_book
@@ -279,7 +426,7 @@ export function AdminPage() {
             </div>
           </div>
 
-          <div className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex items-center gap-4">
+          <div className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex items-center gap-4">
             <div className="w-12 h-12 rounded-DEFAULT bg-light-surface-muted dark:bg-dark-surface-muted flex items-center justify-center text-light-primary dark:text-gold-on-dark shrink-0">
               <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
                 cloud_upload
@@ -294,6 +441,27 @@ export function AdminPage() {
               </p>
             </div>
           </div>
+
+          <div className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex items-center gap-4">
+            <div className="w-12 h-12 rounded-DEFAULT bg-light-surface-muted dark:bg-dark-surface-muted flex items-center justify-center text-light-primary dark:text-gold-on-dark shrink-0">
+              <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+                event_available
+              </span>
+            </div>
+            <div>
+              <p className="font-label text-label-sm text-light-outline dark:text-dark-outline">
+                Free Trial Requests
+              </p>
+              <p className="font-headline text-headline-md text-light-on-surface-card dark:text-dark-on-surface-card tabular-nums">
+                {trialBookings.length}
+                {newBookingsCount > 0 && (
+                  <span className="ml-2 text-label-sm text-gold-on-dark">
+                    ({newBookingsCount} new)
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
         </div>
 
         {/* Navigation Tabs */}
@@ -301,7 +469,7 @@ export function AdminPage() {
           <button
             type="button"
             onClick={() => setActiveTab('books')}
-            className={`min-h-[40px] px-4 py-2 rounded-sm font-label text-label-sm transition-colors cursor-pointer ${
+            className={`btn-interactive min-h-[40px] px-4 py-2 rounded-sm font-label text-label-sm cursor-pointer ${
               activeTab === 'books'
                 ? 'bg-light-primary text-light-on-primary'
                 : 'text-light-on-surface-card dark:text-dark-on-surface-card hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted'
@@ -311,8 +479,24 @@ export function AdminPage() {
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab('bookings')}
+            className={`btn-interactive inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-sm font-label text-label-sm cursor-pointer ${
+              activeTab === 'bookings'
+                ? 'bg-light-primary text-light-on-primary'
+                : 'text-light-on-surface-card dark:text-dark-on-surface-card hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted'
+            }`}
+          >
+            <span>Free Trial Requests ({trialBookings.length})</span>
+            {newBookingsCount > 0 && (
+              <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-gold-on-dark text-on-gold-dark text-[11px] font-bold tabular-nums">
+                {newBookingsCount}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('users')}
-            className={`min-h-[40px] px-4 py-2 rounded-sm font-label text-label-sm transition-colors cursor-pointer ${
+            className={`btn-interactive min-h-[40px] px-4 py-2 rounded-sm font-label text-label-sm cursor-pointer ${
               activeTab === 'users'
                 ? 'bg-light-primary text-light-on-primary'
                 : 'text-light-on-surface-card dark:text-dark-on-surface-card hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted'
@@ -323,7 +507,7 @@ export function AdminPage() {
           <button
             type="button"
             onClick={() => setActiveTab('reports')}
-            className={`min-h-[40px] px-4 py-2 rounded-sm font-label text-label-sm transition-colors cursor-pointer ${
+            className={`btn-interactive min-h-[40px] px-4 py-2 rounded-sm font-label text-label-sm cursor-pointer ${
               activeTab === 'reports'
                 ? 'bg-light-primary text-light-on-primary'
                 : 'text-light-on-surface-card dark:text-dark-on-surface-card hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted'
@@ -363,7 +547,7 @@ export function AdminPage() {
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="font-label text-label-sm text-light-primary dark:text-gold-on-dark hover:underline cursor-pointer"
+                    className="btn-interactive px-2.5 py-1 rounded-sm font-label text-label-sm text-light-primary dark:text-gold-on-dark hover:underline cursor-pointer"
                   >
                     Cancel edit
                   </button>
@@ -381,7 +565,7 @@ export function AdminPage() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Noorani Qaida (Colour Coded)"
-                    className="min-h-[44px] px-4 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface"
+                    className="min-h-[44px] px-4 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-dark-primary"
                   />
                 </label>
 
@@ -394,7 +578,7 @@ export function AdminPage() {
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
                     placeholder="e.g. Maulana Noor Muhammad Ludhianvi"
-                    className="min-h-[44px] px-4 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface"
+                    className="min-h-[44px] px-4 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-dark-primary"
                   />
                 </label>
 
@@ -406,7 +590,7 @@ export function AdminPage() {
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as BookCategory)}
-                      className="min-h-[44px] px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface"
+                      className="min-h-[44px] px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-dark-primary"
                     >
                       {BOOK_CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
@@ -423,7 +607,7 @@ export function AdminPage() {
                     <select
                       value={language}
                       onChange={(e) => setLanguage(e.target.value as BookLanguage)}
-                      className="min-h-[44px] px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface"
+                      className="min-h-[44px] px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-dark-primary"
                     >
                       {BOOK_LANGUAGES.map((lang) => (
                         <option key={lang} value={lang}>
@@ -443,7 +627,7 @@ export function AdminPage() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Short overview for students and teachers"
-                    className="px-4 py-2.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface"
+                    className="px-4 py-2.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-dark-primary"
                   />
                 </label>
 
@@ -452,6 +636,7 @@ export function AdminPage() {
                     PDF Book or Image File {editingBook ? '(optional when editing)' : '*'}
                   </span>
                   <input
+                    ref={mainFileInputRef}
                     type="file"
                     accept=".pdf,application/pdf,image/*"
                     onChange={(e) => setMainFile(e.target.files?.[0] || null)}
@@ -464,6 +649,7 @@ export function AdminPage() {
                     Cover Image (optional)
                   </span>
                   <input
+                    ref={coverFileInputRef}
                     type="file"
                     accept="image/*"
                     onChange={(e) => setCoverFile(e.target.files?.[0] || null)}
@@ -474,7 +660,7 @@ export function AdminPage() {
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="mt-2 inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
+                  className="btn-interactive mt-2 inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green disabled:opacity-60 cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                     {editingBook ? 'save' : 'upload_file'}
@@ -492,9 +678,21 @@ export function AdminPage() {
 
             {/* Books Table / List */}
             <div className="lg:col-span-7 flex flex-col gap-4">
-              <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
-                Library Catalog ({books.length})
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface">
+                  Library Catalog ({filteredBooks.length})
+                </h2>
+                {books.length > 0 && (
+                  <input
+                    type="search"
+                    value={catalogSearch}
+                    onChange={(e) => setCatalogSearch(e.target.value)}
+                    placeholder="Filter books..."
+                    aria-label="Filter library catalog"
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-DEFAULT bg-dark-surface-card border border-dark-outline-variant text-body-sm text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary"
+                  />
+                )}
+              </div>
 
               {loading ? (
                 <div className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-6">
@@ -502,19 +700,20 @@ export function AdminPage() {
                     Loading uploaded resources...
                   </p>
                 </div>
-              ) : books.length === 0 ? (
+              ) : filteredBooks.length === 0 ? (
                 <div className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-8 text-center">
                   <p className="text-body-md text-light-outline dark:text-dark-outline">
-                    No books or images uploaded yet. Use the upload form to add your first PDF or
-                    study material.
+                    {books.length === 0
+                      ? 'No books or images uploaded yet. Use the upload form to add your first PDF or study material.'
+                      : 'No catalog items match your filter.'}
                   </p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
-                  {books.map((book) => (
+                  {filteredBooks.map((book) => (
                     <article
                       key={book.id}
-                      className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
                       <div className="flex items-start gap-4 min-w-0">
                         {book.coverUrl ? (
@@ -545,21 +744,48 @@ export function AdminPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/library?book=${encodeURIComponent(book.id)}`)}
+                          className="btn-interactive min-h-[40px] px-3 py-1.5 rounded-DEFAULT border border-dark-outline-variant text-dark-primary font-label text-label-sm hover:bg-dark-surface-muted cursor-pointer"
+                        >
+                          Open
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleEditStart(book)}
-                          className="min-h-[40px] px-3.5 py-1.5 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-card dark:text-dark-on-surface-card font-label text-label-sm hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
+                          className="btn-interactive min-h-[40px] px-3.5 py-1.5 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-card dark:text-dark-on-surface-card font-label text-label-sm hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
                         >
                           Edit
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteBook(book)}
-                          className="min-h-[40px] px-3.5 py-1.5 rounded-DEFAULT text-light-error dark:text-dark-error hover:bg-light-error/10 dark:hover:bg-dark-error/15 font-label text-label-sm cursor-pointer"
-                        >
-                          Delete
-                        </button>
+                        {confirmDeleteId === book.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={deletingBookId === book.id}
+                              onClick={() => void handleDeleteBook(book)}
+                              className="btn-interactive min-h-[40px] px-3 py-1.5 rounded-DEFAULT bg-dark-error/20 border border-dark-error/50 text-dark-error font-label text-label-sm cursor-pointer disabled:opacity-50"
+                            >
+                              {deletingBookId === book.id ? 'Deleting...' : 'Confirm'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="btn-interactive min-h-[40px] px-2.5 py-1.5 rounded-DEFAULT border border-dark-outline-variant text-dark-outline font-label text-label-sm cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(book.id)}
+                            className="btn-interactive min-h-[40px] px-3.5 py-1.5 rounded-DEFAULT text-light-error dark:text-dark-error hover:bg-light-error/10 dark:hover:bg-dark-error/15 font-label text-label-sm cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
                     </article>
                   ))}
@@ -569,65 +795,238 @@ export function AdminPage() {
           </div>
         )}
 
+        {activeTab === 'bookings' && (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-headline text-headline-md text-dark-on-surface">
+                Free Trial Requests ({filteredBookings.length})
+              </h2>
+              {trialBookings.length > 0 && (
+                <input
+                  type="search"
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                  placeholder="Search by name or phone..."
+                  aria-label="Search free trial requests by name or phone"
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-DEFAULT bg-dark-surface-card border border-dark-outline-variant text-body-sm text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary"
+                />
+              )}
+            </div>
+
+            {filteredBookings.length === 0 ? (
+              <div className="bg-dark-surface-card border border-dark-outline-variant rounded-md p-8 text-center">
+                <p className="text-body-md text-dark-outline">
+                  {trialBookings.length === 0
+                    ? 'No free trial booking requests received yet. Bookings confirmed in the website Assistant appear here live.'
+                    : 'No matching trial requests found for that name or phone number.'}
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {filteredBookings.map((booking) => {
+                  const waDigits = booking.phone.replace(/[^0-9]/g, '');
+                  const createdLabel = booking.createdAt?.toDate
+                    ? booking.createdAt.toDate().toLocaleString()
+                    : 'Just now';
+                  return (
+                    <article
+                      key={booking.id}
+                      className="card-interactive bg-dark-surface-card border border-dark-outline-variant rounded-md p-5 flex flex-col gap-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-headline text-headline-sm text-dark-on-surface-card">
+                              {booking.name}
+                            </h3>
+                            {booking.status === 'new' && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-gold-on-dark text-on-gold-dark text-[11px] font-bold tracking-wide uppercase">
+                                NEW
+                              </span>
+                            )}
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-DEFAULT bg-dark-surface-muted border border-dark-outline-variant text-body-sm text-dark-on-surface capitalize">
+                              {booking.status}
+                            </span>
+                          </div>
+                          <p className="text-body-sm text-dark-outline">
+                            Submitted: {createdLabel}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={`tel:${booking.phone}`}
+                            className="btn-interactive inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-DEFAULT border border-dark-outline-variant bg-dark-surface text-dark-on-surface font-label text-label-sm hover:border-gold-on-dark hover:text-gold-on-dark"
+                          >
+                            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                              call
+                            </span>
+                            <span>Call</span>
+                          </a>
+                          <a
+                            href={`https://wa.me/${waDigits}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-interactive inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-DEFAULT bg-brand-green border border-gold-on-dark/50 text-light-on-primary font-label text-label-sm hover:bg-brand-dark-green"
+                          >
+                            <span className="material-symbols-outlined text-[16px] text-gold-on-dark" aria-hidden="true">
+                              chat
+                            </span>
+                            <span>WhatsApp</span>
+                          </a>
+                        </div>
+                      </div>
+
+                      <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 rounded-DEFAULT bg-dark-surface border border-dark-outline-variant/60 text-body-sm">
+                        <div>
+                          <dt className="text-dark-outline font-label text-[12px]">Phone / WhatsApp</dt>
+                          <dd className="text-dark-on-surface font-semibold">{booking.phone}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-dark-outline font-label text-[12px]">Email</dt>
+                          <dd className="text-dark-on-surface break-all">{booking.email}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-dark-outline font-label text-[12px]">Country &amp; City</dt>
+                          <dd className="text-dark-on-surface">
+                            {booking.country}, {booking.city}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-dark-outline font-label text-[12px]">Student Age</dt>
+                          <dd className="text-dark-on-surface">{booking.studentAge}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-dark-outline font-label text-[12px]">Course</dt>
+                          <dd className="text-gold-on-dark font-semibold">{booking.course}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-dark-outline font-label text-[12px]">Platform</dt>
+                          <dd className="text-dark-on-surface">{booking.platform}</dd>
+                        </div>
+                        <div className="sm:col-span-2">
+                          <dt className="text-dark-outline font-label text-[12px]">Preferred Time &amp; Timezone</dt>
+                          <dd className="text-dark-on-surface">
+                            {booking.preferredTime} ({booking.timezone})
+                          </dd>
+                        </div>
+                      </dl>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-label text-label-sm text-dark-outline mr-1">
+                          Mark status:
+                        </span>
+                        {(['contacted', 'booked', 'closed'] as const).map((statusOption) => (
+                          <button
+                            key={statusOption}
+                            type="button"
+                            disabled={updatingBookingId === booking.id || booking.status === statusOption}
+                            onClick={() => void handleBookingStatusChange(booking, statusOption)}
+                            className={`btn-interactive min-h-[36px] px-3.5 py-1.5 rounded-DEFAULT font-label text-label-sm capitalize cursor-pointer disabled:opacity-50 ${
+                              booking.status === statusOption
+                                ? 'bg-gold-on-dark text-on-gold-dark'
+                                : 'border border-dark-outline-variant bg-dark-surface text-dark-on-surface hover:bg-dark-surface-muted'
+                            }`}
+                          >
+                            {statusOption}
+                          </button>
+                        ))}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {activeTab === 'users' && (
-          <div className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-light-surface-muted dark:bg-dark-surface-muted border-b border-light-outline-variant dark:border-dark-outline-variant">
-                <tr>
-                  <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
-                    Name
-                  </th>
-                  <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
-                    Email
-                  </th>
-                  <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
-                    Role
-                  </th>
-                  <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
-                    Status
-                  </th>
-                  <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary text-right">
-                    Action
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-                {users.map((u) => (
-                  <tr key={u.uid}>
-                    <td className="px-5 py-3.5 text-body-md font-semibold text-light-on-surface-card dark:text-dark-on-surface-card">
-                      {u.name}
-                    </td>
-                    <td className="px-5 py-3.5 text-body-sm text-light-outline dark:text-dark-outline">
-                      {u.email}
-                    </td>
-                    <td className="px-5 py-3.5 text-body-sm text-light-on-surface-card dark:text-dark-on-surface-card">
-                      {u.role === 'admin' ? 'Administrator' : 'Student'}
-                    </td>
-                    <td className="px-5 py-3.5 text-body-sm">
-                      <span
-                        className={
-                          u.disabled
-                            ? 'text-light-error dark:text-dark-error font-semibold'
-                            : 'text-light-primary dark:text-gold-on-dark font-semibold'
-                        }
-                      >
-                        {u.disabled ? 'Disabled' : 'Active'}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <button
-                        type="button"
-                        disabled={u.uid === user?.uid}
-                        onClick={() => void handleToggleUserDisabled(u)}
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-card dark:text-dark-on-surface-card hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted disabled:opacity-40 cursor-pointer"
-                      >
-                        {u.disabled ? 'Enable' : 'Disable'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-headline text-headline-md text-dark-on-surface">
+                Registered Accounts ({filteredUsers.length})
+              </h2>
+              {users.length > 0 && (
+                <input
+                  type="search"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Search by name, email, role..."
+                  aria-label="Search registered users"
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-DEFAULT bg-dark-surface-card border border-dark-outline-variant text-body-sm text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary"
+                />
+              )}
+            </div>
+
+            {filteredUsers.length === 0 ? (
+              <div className="bg-dark-surface-card border border-dark-outline-variant rounded-md p-8 text-center">
+                <p className="text-body-md text-dark-outline">
+                  {users.length === 0
+                    ? 'No student or administrator profiles found yet.'
+                    : 'No matching users found.'}
+                </p>
+              </div>
+            ) : (
+              <div className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead className="bg-light-surface-muted dark:bg-dark-surface-muted border-b border-light-outline-variant dark:border-dark-outline-variant">
+                    <tr>
+                      <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
+                        Name
+                      </th>
+                      <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
+                        Email
+                      </th>
+                      <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
+                        Role
+                      </th>
+                      <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary">
+                        Status
+                      </th>
+                      <th className="px-5 py-3.5 font-label text-label-sm text-light-primary dark:text-dark-primary text-right">
+                        Action
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+                    {filteredUsers.map((u) => (
+                      <tr key={u.uid}>
+                        <td className="px-5 py-3.5 text-body-md font-semibold text-light-on-surface-card dark:text-dark-on-surface-card">
+                          {u.name}
+                        </td>
+                        <td className="px-5 py-3.5 text-body-sm text-light-outline dark:text-dark-outline">
+                          {u.email}
+                        </td>
+                        <td className="px-5 py-3.5 text-body-sm text-light-on-surface-card dark:text-dark-on-surface-card">
+                          {u.role === 'admin' ? 'Administrator' : 'Student'}
+                        </td>
+                        <td className="px-5 py-3.5 text-body-sm">
+                          <span
+                            className={
+                              u.disabled
+                                ? 'text-light-error dark:text-dark-error font-semibold'
+                                : 'text-light-primary dark:text-gold-on-dark font-semibold'
+                            }
+                          >
+                            {u.disabled ? 'Disabled' : 'Active'}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 text-right">
+                          <button
+                            type="button"
+                            disabled={u.uid === user?.uid || togglingUid === u.uid}
+                            onClick={() => void handleToggleUserDisabled(u)}
+                            className="btn-interactive min-h-[38px] px-3.5 py-1.5 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-card dark:text-dark-on-surface-card hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted disabled:opacity-40 cursor-pointer"
+                          >
+                            {togglingUid === u.uid ? 'Updating...' : u.disabled ? 'Enable' : 'Disable'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
 
@@ -643,7 +1042,7 @@ export function AdminPage() {
               reports.map((report) => (
                 <article
                   key={report.id}
-                  className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                 >
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-2 text-body-sm font-label text-gold-on-light dark:text-gold-on-dark">
@@ -665,7 +1064,7 @@ export function AdminPage() {
                   <button
                     type="button"
                     onClick={() => void handleReportStatus(report)}
-                    className="min-h-[40px] px-4 py-2 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-sm hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted shrink-0 cursor-pointer"
+                    className="btn-interactive min-h-[40px] px-4 py-2 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-sm hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted shrink-0 cursor-pointer"
                   >
                     {report.status === 'open' ? 'Mark Reviewed' : 'Reopen'}
                   </button>

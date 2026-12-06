@@ -35,7 +35,34 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Optional — Deploy AI Chatbot & Email Cloud Functions
+        id: firebase_backend
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          CUSTOM_FUNC_URL: ${{ secrets.VITE_ASSISTANT_FUNCTION_URL || vars.VITE_ASSISTANT_FUNCTION_URL }}
+        run: |
+          if [ -n "$CUSTOM_FUNC_URL" ]; then
+            echo "assistant_url=$CUSTOM_FUNC_URL" >> "$GITHUB_OUTPUT"
+          elif [ -n "$FIREBASE_SA" ] && [ -n "$GEMINI_API_KEY" ]; then
+            echo "$FIREBASE_SA" > "${RUNNER_TEMP}/firebase-sa.json"
+            export GOOGLE_APPLICATION_CREDENTIALS="${RUNNER_TEMP}/firebase-sa.json"
+            npm --prefix functions install --no-audit --no-fund
+            npm --prefix functions run build
+            printf '%s' "$GEMINI_API_KEY" | npx --yes firebase-tools@latest functions:secrets:set GEMINI_API_KEY --project gen-lang-client-0342345875 --data-file -
+            if [ -n "$RESEND_API_KEY" ]; then
+              printf '%s' "$RESEND_API_KEY" | npx --yes firebase-tools@latest functions:secrets:set RESEND_API_KEY --project gen-lang-client-0342345875 --data-file -
+            fi
+            npx --yes firebase-tools@latest deploy --only functions,firestore:rules --project gen-lang-client-0342345875 --non-interactive
+            echo "assistant_url=https://us-central1-gen-lang-client-0342345875.cloudfunctions.net/assistantChat" >> "$GITHUB_OUTPUT"
+          else
+            echo "assistant_url=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Build production PWA bundle
+        env:
+          VITE_ASSISTANT_FUNCTION_URL: ${{ steps.firebase_backend.outputs.assistant_url }}
         run: npm run build
 
       - name: Sync Capacitor Android project

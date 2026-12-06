@@ -48,7 +48,7 @@ export function Hero() {
                 e.preventDefault();
                 navigateToSection('contact');
               }}
-              className="inline-flex items-center justify-center min-h-[48px] lg:min-h-[44px] w-full sm:w-auto px-6 py-3 lg:py-2.5 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-opacity duration-state-change whitespace-nowrap"
+              className="btn-interactive inline-flex items-center justify-center min-h-[48px] lg:min-h-[44px] w-full sm:w-auto px-6 py-3 lg:py-2.5 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark whitespace-nowrap"
             >
               Book your free 3-day trial
             </a>
@@ -57,7 +57,7 @@ export function Hero() {
               href={WHATSAPP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 min-h-[48px] lg:min-h-[44px] w-full sm:w-auto px-6 py-3 lg:py-2.5 rounded-DEFAULT border border-gold-on-dark text-gold-on-dark font-label text-label-lg hover:bg-brand-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark transition-colors duration-state-change whitespace-nowrap"
+              className="btn-interactive inline-flex items-center justify-center gap-2 min-h-[48px] lg:min-h-[44px] w-full sm:w-auto px-6 py-3 lg:py-2.5 rounded-DEFAULT border border-gold-on-dark text-gold-on-dark font-label text-label-lg hover:bg-brand-green focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-on-dark whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 chat
@@ -67,7 +67,7 @@ export function Hero() {
           </div>
         </div>
 
-        <aside className="lg:col-span-5 bg-brand-dark-green/80 backdrop-blur-md border border-gold-on-dark/30 rounded-lg p-5 lg:p-8 flex flex-col gap-4 lg:gap-5">
+        <aside className="card-interactive lg:col-span-5 bg-brand-dark-green/80 backdrop-blur-md border border-gold-on-dark/30 rounded-lg p-5 lg:p-8 flex flex-col gap-4 lg:gap-5">
           <div className="flex items-center gap-2.5 lg:gap-3">
             <span
               className="material-symbols-outlined text-[24px] lg:text-[26px] text-gold-on-dark"

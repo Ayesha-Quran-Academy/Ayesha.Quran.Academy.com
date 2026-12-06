@@ -156,4 +156,60 @@ describe('Regression: Security rules, mobile header logo & production build', ()
       assert.equal(fs.existsSync(path.join(base, 'ic_launcher_foreground.png')), true);
     }
   });
+
+  it('keeps APK install controls in Footer (never top banner), enforces circular header logo img, and includes interaction CSS', () => {
+    assert.equal(
+      fs.existsSync(path.join(rootDir, 'src', 'components', 'MobileInstallBanner.tsx')),
+      false,
+      'Top MobileInstallBanner must remain removed'
+    );
+    const appTsx = fs.readFileSync(path.join(rootDir, 'src', 'App.tsx'), 'utf8');
+    assert.equal(appTsx.includes('MobileInstallBanner'), false);
+
+    const footerTsx = fs.readFileSync(path.join(rootDir, 'src', 'components', 'Footer.tsx'), 'utf8');
+    assert.ok(footerTsx.includes('id="footer-apk-install"'));
+    assert.ok(footerTsx.includes('id="footer-install-app-btn"'));
+
+    const mediaTsx = fs.readFileSync(path.join(rootDir, 'src', 'components', 'AcademyMedia.tsx'), 'utf8');
+    assert.ok(mediaTsx.includes('w-full h-full aspect-square rounded-full block object-cover object-center'));
+
+    const indexCss = fs.readFileSync(path.join(rootDir, 'src', 'index.css'), 'utf8');
+    assert.ok(indexCss.includes('.btn-interactive'));
+    assert.ok(indexCss.includes('.card-interactive'));
+    assert.ok(indexCss.includes('.page-enter'));
+  });
+
+  it('keeps Gemini AI server-side only, lazy-loads AssistantChatWidget, and secures trialBookings rules', () => {
+    for (const file of srcFiles) {
+      const content = fs.readFileSync(file, 'utf8');
+      assert.equal(content.includes('GEMINI_API_KEY'), false, `AI key referenced in client ${file}`);
+      assert.equal(content.includes('@google/genai'), false, `Server SDK imported in client ${file}`);
+    }
+
+    assert.equal(fs.existsSync(path.join(rootDir, 'src', 'components', 'FloatingWhatsApp.tsx')), false);
+    const appTsx = fs.readFileSync(path.join(rootDir, 'src', 'App.tsx'), 'utf8');
+    assert.ok(appTsx.includes('AssistantChatWidget'));
+    assert.equal(appTsx.includes('FloatingWhatsApp'), false);
+
+    assert.equal(fs.existsSync(path.join(rootDir, 'server.ts')), true);
+    assert.equal(fs.existsSync(path.join(rootDir, 'functions', 'src', 'index.ts')), true);
+    assert.equal(fs.existsSync(path.join(rootDir, 'firebase.json')), true);
+    assert.equal(fs.existsSync(path.join(rootDir, '.firebaserc')), true);
+
+    const workflow = fs.readFileSync(path.join(rootDir, '.github', 'workflows', 'deploy.yml'), 'utf8');
+    assert.ok(workflow.includes('VITE_ASSISTANT_FUNCTION_URL'));
+    assert.ok(workflow.includes('FIREBASE_SERVICE_ACCOUNT'));
+    assert.ok(workflow.includes('RESEND_API_KEY'));
+
+    const widget = fs.readFileSync(
+      path.join(rootDir, 'src', 'components', 'AssistantChatWidget.tsx'),
+      'utf8'
+    );
+    assert.ok(widget.includes("endsWith('github.io')"));
+
+    const rules = fs.readFileSync(path.join(rootDir, 'firestore.rules'), 'utf8');
+    assert.ok(rules.includes('match /trialBookings/{bookingId}'));
+    assert.ok(rules.includes('isValidTrialBooking'));
+  });
 });
+

@@ -17,7 +17,7 @@ export function CoursesSection() {
           {COURSES.map((course) => (
             <article
               key={course.id}
-              className="h-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 lg:p-6 flex flex-col justify-between gap-4"
+              className="card-interactive h-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 lg:p-6 flex flex-col justify-between gap-4"
             >
               <div className="flex flex-col gap-3 lg:gap-4">
                 <header className="flex items-start justify-between gap-3">

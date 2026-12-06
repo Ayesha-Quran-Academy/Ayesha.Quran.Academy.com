@@ -94,7 +94,7 @@ export function BookmarksPage() {
             <button
               type="button"
               onClick={() => navigate('/login')}
-              className="mt-2 inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg cursor-pointer"
+              className="btn-interactive mt-2 inline-flex items-center justify-center min-h-[44px] px-6 py-2.5 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg cursor-pointer"
             >
               Sign In or Sign Up
             </button>
@@ -124,7 +124,7 @@ export function BookmarksPage() {
             <button
               type="button"
               onClick={() => navigate('/quran')}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
+              className="btn-interactive inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 menu_book
@@ -134,7 +134,7 @@ export function BookmarksPage() {
             <button
               type="button"
               onClick={() => navigate('/library')}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green cursor-pointer"
+              className="btn-interactive inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 auto_stories
@@ -155,7 +155,7 @@ export function BookmarksPage() {
 
         {/* Continue Reading */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <article className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-6 flex flex-col justify-between gap-4">
+          <article className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-6 flex flex-col justify-between gap-4">
             <div className="flex flex-col gap-2">
               <span className="font-label text-label-sm text-gold-on-light dark:text-gold-on-dark">
                 Continue Reading · Quran
@@ -191,7 +191,7 @@ export function BookmarksPage() {
                       : '/quran'
                   )
                 }
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg hover:opacity-90 cursor-pointer"
+                className="btn-interactive inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-DEFAULT bg-gold-on-dark text-on-gold-dark font-label text-label-lg hover:opacity-90 cursor-pointer"
               >
                 <span>{quranProgress ? 'Resume Quran' : 'Read Quran'}</span>
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -201,7 +201,7 @@ export function BookmarksPage() {
             </div>
           </article>
 
-          <article className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-6 flex flex-col justify-between gap-4">
+          <article className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-6 flex flex-col justify-between gap-4">
             <div className="flex flex-col gap-2">
               <span className="font-label text-label-sm text-gold-on-light dark:text-gold-on-dark">
                 Continue Reading · Library Book
@@ -239,7 +239,7 @@ export function BookmarksPage() {
                       : '/library'
                   )
                 }
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
+                className="btn-interactive inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
               >
                 <span>{lastBookProgress?.bookId ? 'Resume Book' : 'Browse Library'}</span>
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -279,7 +279,7 @@ export function BookmarksPage() {
               {bookmarks.map((bm) => (
                 <article
                   key={bm.id}
-                  className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex flex-col justify-between gap-4"
+                  className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2 text-body-sm text-gold-on-light dark:text-gold-on-dark font-label">
@@ -314,7 +314,7 @@ export function BookmarksPage() {
                           );
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded-DEFAULT bg-light-surface-muted dark:bg-dark-surface-muted text-light-primary dark:text-dark-primary font-label text-label-sm hover:opacity-90 cursor-pointer"
+                      className="btn-interactive inline-flex items-center gap-1.5 min-h-[40px] px-4 py-1.5 rounded-DEFAULT bg-light-surface-muted dark:bg-dark-surface-muted text-light-primary dark:text-dark-primary font-label text-label-sm hover:opacity-90 cursor-pointer"
                     >
                       <span>Open</span>
                       <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -327,7 +327,7 @@ export function BookmarksPage() {
                       disabled={deletingId === bm.id}
                       onClick={() => void handleDelete(bm.id)}
                       aria-label={`Delete bookmark ${bm.title}`}
-                      className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-DEFAULT text-light-error dark:text-dark-error hover:bg-light-error/10 dark:hover:bg-dark-error/15 font-label text-label-sm disabled:opacity-50 cursor-pointer"
+                      className="btn-interactive inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-DEFAULT text-light-error dark:text-dark-error hover:bg-light-error/10 dark:hover:bg-dark-error/15 font-label text-label-sm disabled:opacity-50 cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                         delete

@@ -20,7 +20,7 @@ export function PlatformsSection() {
           {PLATFORMS.map((platform) => (
             <article
               key={platform.id}
-              className="h-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 lg:p-6 flex flex-col justify-between gap-4"
+              className="card-interactive h-full bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 lg:p-6 flex flex-col justify-between gap-4"
             >
               <div className="flex flex-col gap-2 lg:gap-3">
                 <header className="flex items-center gap-3">
@@ -44,7 +44,7 @@ export function PlatformsSection() {
                     href={platform.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center min-h-[44px] w-full px-4 py-2 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change"
+                    className="btn-interactive inline-flex items-center justify-center min-h-[44px] w-full px-4 py-2 rounded-DEFAULT border border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change"
                   >
                     <span>{platform.ctaLabel}</span>
                   </a>

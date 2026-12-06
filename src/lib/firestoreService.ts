@@ -6,6 +6,7 @@ import {
   getCountFromServer,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -32,6 +33,8 @@ import {
   LibraryBook,
   QuranErrorReport,
   ReadingProgress,
+  TrialBooking,
+  TrialBookingStatus,
   UserBookmark,
   UserProfile,
 } from '../types/models';
@@ -445,3 +448,129 @@ export async function updateReportStatusAdmin(
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
 }
+
+// --- Free Trial Bookings (AI Chatbot & Admin Notifications) ---
+export interface CreateTrialBookingInput {
+  name: string;
+  phone: string;
+  email: string;
+  country: string;
+  city: string;
+  studentAge: string;
+  course: string;
+  platform: string;
+  preferredTime: string;
+  timezone: string;
+  honeypot?: string;
+}
+
+export async function createTrialBooking(
+  input: CreateTrialBookingInput
+): Promise<{ id: string }> {
+  const cleanedPhone = input.phone.replace(/[\s\-().]/g, '').trim();
+  if (!/^[+]?[0-9]{7,18}$/.test(cleanedPhone)) {
+    throw new Error('Invalid phone or WhatsApp number format.');
+  }
+  const cleanedEmail = input.email.trim().slice(0, 200);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanedEmail)) {
+    throw new Error('Invalid email address format.');
+  }
+
+  const payload = {
+    name: input.name.trim().slice(0, 120),
+    phone: cleanedPhone,
+    email: cleanedEmail,
+    country: input.country.trim().slice(0, 100),
+    city: input.city.trim().slice(0, 100),
+    studentAge: input.studentAge.trim().slice(0, 40),
+    course: input.course.trim().slice(0, 80),
+    platform: input.platform.trim().slice(0, 60),
+    preferredTime: input.preferredTime.trim().slice(0, 80),
+    timezone: input.timezone.trim().slice(0, 80),
+    status: 'new' as const,
+    createdAt: serverTimestamp(),
+  };
+
+  if (
+    payload.name.length < 2 ||
+    payload.country.length < 2 ||
+    payload.city.length < 1 ||
+    payload.studentAge.length < 1 ||
+    payload.course.length < 2 ||
+    payload.platform.length < 2 ||
+    payload.preferredTime.length < 1 ||
+    payload.timezone.length < 1
+  ) {
+    throw new Error('Please provide all required booking details.');
+  }
+
+  const path = 'trialBookings';
+  let bookingId = '';
+  try {
+    const docRef = await addDoc(collection(db, path), payload);
+    bookingId = docRef.id;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+
+  // Best-effort notification trigger for full-stack Node host (safe no-op on static GitHub Pages)
+  if (typeof window !== 'undefined' && typeof fetch === 'function') {
+    const configuredNotifyUrl = (import.meta.env.VITE_NOTIFY_BOOKING_URL as string | undefined)?.trim();
+    const notifyUrl =
+      configuredNotifyUrl ||
+      (window.location.hostname.endsWith('github.io') ? '' : '/api/assistant/notify-booking');
+    if (notifyUrl) {
+      void fetch(notifyUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...payload,
+          bookingId,
+          honeypot: input.honeypot || '',
+        }),
+      }).catch(() => undefined);
+    }
+  }
+
+  return { id: bookingId };
+}
+
+export function subscribeTrialBookingsAdmin(
+  onData: (bookings: TrialBooking[]) => void,
+  onError?: (err: Error) => void
+): () => void {
+  const path = 'trialBookings';
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<TrialBooking, 'id'>),
+      }));
+      onData(list);
+    },
+    (err) => {
+      try {
+        handleFirestoreError(err, OperationType.LIST, path);
+      } catch (wrapped) {
+        if (onError) {
+          onError(wrapped instanceof Error ? wrapped : new Error('Failed to load trial bookings.'));
+        }
+      }
+    }
+  );
+}
+
+export async function updateTrialBookingStatusAdmin(
+  bookingId: string,
+  status: TrialBookingStatus
+): Promise<void> {
+  const path = `trialBookings/${bookingId}`;
+  try {
+    await updateDoc(doc(db, 'trialBookings', bookingId), { status });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+

@@ -108,7 +108,7 @@ export function LoginPage() {
                   setMode('signin');
                   setFeedback(null);
                 }}
-                className={`min-h-[40px] rounded-sm font-label text-label-sm transition-colors duration-state-change cursor-pointer ${
+                className={`btn-interactive min-h-[40px] rounded-sm font-label text-label-sm transition-colors duration-state-change cursor-pointer ${
                   mode === 'signin'
                     ? 'bg-light-primary text-light-on-primary'
                     : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted'
@@ -122,7 +122,7 @@ export function LoginPage() {
                   setMode('signup');
                   setFeedback(null);
                 }}
-                className={`min-h-[40px] rounded-sm font-label text-label-sm transition-colors duration-state-change cursor-pointer ${
+                className={`btn-interactive min-h-[40px] rounded-sm font-label text-label-sm transition-colors duration-state-change cursor-pointer ${
                   mode === 'signup'
                     ? 'bg-light-primary text-light-on-primary'
                     : 'text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted'
@@ -178,11 +178,14 @@ export function LoginPage() {
             </label>
 
             {mode !== 'reset' && (
-              <label className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-label text-label-sm text-light-on-surface-card dark:text-dark-on-surface-card">
+                  <label
+                    htmlFor="login-password"
+                    className="font-label text-label-sm text-light-on-surface-card dark:text-dark-on-surface-card"
+                  >
                     Password *
-                  </span>
+                  </label>
                   {mode === 'signin' && (
                     <button
                       type="button"
@@ -190,13 +193,14 @@ export function LoginPage() {
                         setMode('reset');
                         setFeedback(null);
                       }}
-                      className="font-label text-label-sm text-light-primary dark:text-gold-on-dark hover:underline cursor-pointer"
+                      className="btn-interactive font-label text-label-sm text-light-primary dark:text-gold-on-dark hover:underline cursor-pointer"
                     >
                       Forgot password?
                     </button>
                   )}
                 </div>
                 <input
+                  id="login-password"
                   type="password"
                   required
                   minLength={6}
@@ -205,13 +209,13 @@ export function LoginPage() {
                   placeholder="Minimum 6 characters"
                   className="min-h-[44px] px-4 py-2.5 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-light-on-surface dark:text-dark-on-surface focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20"
                 />
-              </label>
+              </div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="mt-1 inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
+              className="btn-interactive mt-1 inline-flex items-center justify-center min-h-[48px] px-6 py-3 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-lg hover:bg-brand-dark-green disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
             >
               {submitting
                 ? 'Please wait...'
@@ -246,7 +250,7 @@ export function LoginPage() {
                 type="button"
                 disabled={submitting}
                 onClick={handleGoogle}
-                className="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-5 py-2.5 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
+                className="btn-interactive inline-flex items-center justify-center gap-2.5 min-h-[48px] px-5 py-2.5 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-label text-label-lg hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted disabled:opacity-60 transition-colors duration-state-change cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   account_circle
@@ -261,7 +265,7 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => navigate('/admin-login')}
-              className="font-label text-label-sm text-light-primary dark:text-gold-on-dark hover:underline cursor-pointer"
+              className="btn-interactive font-label text-label-sm text-light-primary dark:text-gold-on-dark hover:underline cursor-pointer"
             >
               Admin Sign In
             </button>

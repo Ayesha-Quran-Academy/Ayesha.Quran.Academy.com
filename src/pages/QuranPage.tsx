@@ -52,6 +52,12 @@ export function QuranPage() {
   const [reportFeedback, setReportFeedback] = useState<string | null>(null);
 
   // Parse query params (?surah=...&ayah=... or ?juz=...)
+  const targetAyahParam = useMemo(() => {
+    const params = new URLSearchParams(search);
+    const a = parseInt(params.get('ayah') || '', 10);
+    return !Number.isNaN(a) && a >= 1 ? a : null;
+  }, [search]);
+
   useEffect(() => {
     const params = new URLSearchParams(search);
     const s = parseInt(params.get('surah') || '', 10);
@@ -120,6 +126,15 @@ export function QuranPage() {
     };
   }, [selectorMode, selectedSurah, selectedJuz, showUrdu]);
 
+  // Auto-scroll to deep-linked ayah when verses finish loading
+  useEffect(() => {
+    if (loadingVerses || !targetAyahParam || selectorMode !== 'surah') return;
+    const el = document.getElementById(`ayah-${selectedSurah}-${targetAyahParam}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [loadingVerses, targetAyahParam, selectorMode, selectedSurah, verses.length]);
+
   // Load user's bookmarks and Continue Reading progress
   useEffect(() => {
     if (!authReady || !user) {
@@ -164,23 +179,27 @@ export function QuranPage() {
     const bmId = `ayah_${surahNum}_${ayahNum}`;
     const chapterObj = chapters.find((c) => c.id === surahNum);
 
-    if (bookmarkedKeys.has(verse.verse_key)) {
-      await removeBookmark(user.uid, bmId);
-      setBookmarks((prev) => prev.filter((b) => b.id !== bmId));
-      setStatusNotice(`Removed bookmark for Surah ${surahNum}, Ayah ${ayahNum}.`);
-    } else {
-      const plainText = verse.text_uthmani_tajweed.replace(/<[^>]+>/g, '').slice(0, 180);
-      await upsertBookmark(user.uid, bmId, {
-        type: 'ayah',
-        title: `Surah ${chapterObj?.name_simple || surahNum} (${surahNum}:${ayahNum})`,
-        subtitle: plainText,
-        surahNumber: surahNum,
-        ayahNumber: ayahNum,
-        juzNumber: selectorMode === 'juz' ? selectedJuz : undefined,
-      });
-      const updated = await fetchUserBookmarks(user.uid);
-      setBookmarks(updated.filter((b) => b.type === 'ayah'));
-      setStatusNotice(`Bookmarked Surah ${chapterObj?.name_simple || surahNum}, Ayah ${ayahNum}.`);
+    try {
+      if (bookmarkedKeys.has(verse.verse_key)) {
+        await removeBookmark(user.uid, bmId);
+        setBookmarks((prev) => prev.filter((b) => b.id !== bmId));
+        setStatusNotice(`Removed bookmark for Surah ${surahNum}, Ayah ${ayahNum}.`);
+      } else {
+        const plainText = verse.text_uthmani_tajweed.replace(/<[^>]+>/g, '').slice(0, 180);
+        await upsertBookmark(user.uid, bmId, {
+          type: 'ayah',
+          title: `Surah ${chapterObj?.name_simple || surahNum} (${surahNum}:${ayahNum})`,
+          subtitle: plainText,
+          surahNumber: surahNum,
+          ayahNumber: ayahNum,
+          juzNumber: selectorMode === 'juz' ? selectedJuz : undefined,
+        });
+        const updated = await fetchUserBookmarks(user.uid);
+        setBookmarks(updated.filter((b) => b.type === 'ayah'));
+        setStatusNotice(`Bookmarked Surah ${chapterObj?.name_simple || surahNum}, Ayah ${ayahNum}.`);
+      }
+    } catch {
+      setStatusNotice('Could not update bookmark right now. Please try again.');
     }
     window.setTimeout(() => setStatusNotice(null), 3000);
   };
@@ -196,24 +215,28 @@ export function QuranPage() {
     const ayahNum = parseInt(ayahStr, 10);
     const chapterObj = chapters.find((c) => c.id === surahNum);
 
-    await saveQuranProgress(user.uid, {
-      surahNumber: surahNum,
-      surahName: chapterObj?.name_simple || `Surah ${surahNum}`,
-      ayahNumber: ayahNum,
-      juzNumber: selectorMode === 'juz' ? selectedJuz : undefined,
-    });
-    setQuranProgress({
-      id: 'quran',
-      userId: user.uid,
-      type: 'quran',
-      surahNumber: surahNum,
-      surahName: chapterObj?.name_simple || `Surah ${surahNum}`,
-      ayahNumber: ayahNum,
-      juzNumber: selectorMode === 'juz' ? selectedJuz : undefined,
-    });
-    setStatusNotice(
-      `Saved Continue Reading at Surah ${chapterObj?.name_simple || surahNum}, Ayah ${ayahNum}.`
-    );
+    try {
+      await saveQuranProgress(user.uid, {
+        surahNumber: surahNum,
+        surahName: chapterObj?.name_simple || `Surah ${surahNum}`,
+        ayahNumber: ayahNum,
+        juzNumber: selectorMode === 'juz' ? selectedJuz : undefined,
+      });
+      setQuranProgress({
+        id: 'quran',
+        userId: user.uid,
+        type: 'quran',
+        surahNumber: surahNum,
+        surahName: chapterObj?.name_simple || `Surah ${surahNum}`,
+        ayahNumber: ayahNum,
+        juzNumber: selectorMode === 'juz' ? selectedJuz : undefined,
+      });
+      setStatusNotice(
+        `Saved Continue Reading at Surah ${chapterObj?.name_simple || surahNum}, Ayah ${ayahNum}.`
+      );
+    } catch {
+      setStatusNotice('Could not save your reading position. Please try again.');
+    }
     window.setTimeout(() => setStatusNotice(null), 3000);
   };
 
@@ -273,10 +296,10 @@ export function QuranPage() {
             <button
               type="button"
               onClick={() => setClassMode((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-DEFAULT font-label text-label-sm cursor-pointer ${
+              className={`btn-interactive inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-DEFAULT font-label text-label-sm cursor-pointer ${
                 classMode
                   ? 'bg-gold-on-dark text-on-gold-dark'
-                  : 'bg-brand-dark-green text-light-on-primary'
+                  : 'bg-brand-dark-green text-light-on-primary border border-gold-on-dark/30'
               }`}
             >
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -293,7 +316,7 @@ export function QuranPage() {
                   setReportAyah(1);
                   setReportOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface-card dark:text-dark-on-surface-card font-label text-label-sm hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
+                className="btn-interactive inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-card dark:bg-dark-surface-card text-light-on-surface-card dark:text-dark-on-surface-card font-label text-label-sm hover:bg-light-surface-muted dark:hover:bg-dark-surface-muted cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   flag
@@ -543,7 +566,8 @@ export function QuranPage() {
               return (
                 <article
                   key={verse.id}
-                  className="bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 lg:p-7 flex flex-col gap-4"
+                  id={`ayah-${verse.verse_key.replace(':', '-')}`}
+                  className="card-interactive bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-5 lg:p-7 flex flex-col gap-4"
                 >
                   <div className="flex items-center justify-between gap-3 border-b border-light-outline-variant/60 dark:border-dark-outline-variant/60 pb-3">
                     <span className="font-label text-label-sm text-gold-on-light dark:text-gold-on-dark tabular-nums">
@@ -554,7 +578,7 @@ export function QuranPage() {
                         type="button"
                         onClick={() => void handleSaveProgress(verse)}
                         title="Save as Continue Reading position"
-                        className={`inline-flex items-center gap-1 min-h-[36px] px-3 py-1 rounded-DEFAULT text-label-sm font-label border cursor-pointer ${
+                        className={`btn-interactive inline-flex items-center gap-1 min-h-[36px] px-3 py-1 rounded-DEFAULT text-label-sm font-label border cursor-pointer ${
                           isCurrentProgress
                             ? 'bg-light-primary text-light-on-primary border-light-primary'
                             : 'border-light-outline-variant dark:border-dark-outline-variant text-light-outline dark:text-dark-outline hover:text-light-primary dark:hover:text-gold-on-dark'
@@ -572,7 +596,7 @@ export function QuranPage() {
                         type="button"
                         onClick={() => void handleToggleBookmark(verse)}
                         aria-label={`Bookmark ayah ${verse.verse_key}`}
-                        className={`inline-flex items-center gap-1 min-h-[36px] px-3 py-1 rounded-DEFAULT text-label-sm font-label border cursor-pointer ${
+                        className={`btn-interactive inline-flex items-center gap-1 min-h-[36px] px-3 py-1 rounded-DEFAULT text-label-sm font-label border cursor-pointer ${
                           isBookmarked
                             ? 'bg-gold-on-dark text-on-gold-dark border-gold-on-dark'
                             : 'border-light-outline-variant dark:border-dark-outline-variant text-light-outline dark:text-dark-outline hover:text-light-primary dark:hover:text-gold-on-dark'
@@ -658,9 +682,9 @@ export function QuranPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="report-modal-title"
-          className="fixed inset-0 z-[70] bg-black/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4"
         >
-          <div className="max-w-md w-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-6 flex flex-col gap-4">
+          <div className="modal-pop-in max-w-md w-full bg-light-surface-card dark:bg-dark-surface-card border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-6 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3">
               <h2
                 id="report-modal-title"
@@ -672,7 +696,7 @@ export function QuranPage() {
                 type="button"
                 onClick={() => setReportOpen(false)}
                 aria-label="Close modal"
-                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-DEFAULT cursor-pointer"
+                className="btn-interactive min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-DEFAULT text-dark-on-surface cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                   close
@@ -683,7 +707,7 @@ export function QuranPage() {
             {reportFeedback && (
               <div
                 role="status"
-                className="px-3.5 py-2.5 rounded-DEFAULT bg-light-surface-muted dark:bg-dark-surface-muted text-body-sm"
+                className="px-3.5 py-2.5 rounded-DEFAULT bg-light-surface-muted dark:bg-dark-surface-muted text-body-sm text-dark-on-surface"
               >
                 {reportFeedback}
               </div>
@@ -700,7 +724,7 @@ export function QuranPage() {
                     required
                     value={reportSurah}
                     onChange={(e) => setReportSurah(Number(e.target.value))}
-                    className="min-h-[42px] px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                    className="min-h-[42px] px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-dark-primary"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -712,7 +736,7 @@ export function QuranPage() {
                     required
                     value={reportAyah}
                     onChange={(e) => setReportAyah(Number(e.target.value))}
-                    className="min-h-[42px] px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                    className="min-h-[42px] px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-dark-on-surface focus:outline-none focus:border-dark-primary"
                   />
                 </label>
               </div>
@@ -725,7 +749,7 @@ export function QuranPage() {
                   value={reportDesc}
                   onChange={(e) => setReportDesc(e.target.value)}
                   placeholder="Describe the Tajweed highlight, translation, or display issue..."
-                  className="px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md"
+                  className="px-3 py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface border border-light-outline-variant dark:border-dark-outline-variant text-body-md text-dark-on-surface placeholder:text-dark-outline focus:outline-none focus:border-dark-primary"
                 />
               </label>
 
@@ -733,14 +757,14 @@ export function QuranPage() {
                 <button
                   type="button"
                   onClick={() => setReportOpen(false)}
-                  className="min-h-[42px] px-4 py-2 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm cursor-pointer"
+                  className="btn-interactive min-h-[42px] px-4 py-2 rounded-DEFAULT border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-dark-on-surface cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={reportSubmitting}
-                  className="min-h-[42px] px-5 py-2 rounded-DEFAULT bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-60 cursor-pointer"
+                  className="btn-interactive min-h-[42px] px-5 py-2 rounded-DEFAULT bg-light-primary border border-gold-on-dark/35 text-light-on-primary font-label text-label-sm disabled:opacity-60 cursor-pointer"
                 >
                   {reportSubmitting ? 'Submitting...' : 'Submit Report'}
                 </button>
