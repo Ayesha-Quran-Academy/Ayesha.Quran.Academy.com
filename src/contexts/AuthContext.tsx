@@ -316,6 +316,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!hasAdminPrivilege) {
       const isUnverifiedOwner =
         firebaseUser.email?.toLowerCase() === ADMIN_OWNER_EMAIL && !firebaseUser.emailVerified;
+      if (isUnverifiedOwner) {
+        try {
+          await authMod.sendEmailVerification(firebaseUser);
+        } catch {
+          // Ignore rate-limit or transient verification email errors
+        }
+      }
       await authMod.signOut(fb.auth);
       setUser(null);
       setProfile(null);
@@ -323,7 +330,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return {
         ok: false,
         message: isUnverifiedOwner
-          ? 'Your administrator email must be verified first (or sign in using Admin Sign In with Google).'
+          ? 'A verification link has been sent to seddingmy24@gmail.com. Verify your email first, or use "Admin Sign In with Google".'
           : 'Access denied. Only accounts assigned role "admin" in Firestore (or admin custom claim) can sign in here.',
       };
     }
