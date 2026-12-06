@@ -168,8 +168,20 @@ service cloud.firestore {
              data.platform is string && data.platform.size() >= 2 && data.platform.size() <= 60 &&
              data.preferredTime is string && data.preferredTime.size() >= 1 && data.preferredTime.size() <= 80 &&
              data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 80 &&
-             data.status in ['new', 'contacted', 'booked', 'closed'] &&
+             data.status in ['new', 'contacted', 'trial_started', 'completed', 'booked', 'closed'] &&
              data.createdAt is timestamp;
+    }
+
+    function isValidAdminFcmToken(data) {
+      return data.keys().hasAll(['uid', 'adminName', 'email', 'token', 'deviceLabel', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['uid', 'adminName', 'email', 'token', 'deviceLabel', 'createdAt', 'updatedAt']) &&
+             data.uid is string && isValidId(data.uid) &&
+             data.adminName is string && data.adminName.size() >= 1 && data.adminName.size() <= 120 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.token is string && data.token.size() >= 20 && data.token.size() <= 4096 &&
+             data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 160 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
     }
 
     // --- Collection Rules ---
@@ -304,6 +316,31 @@ service cloud.firestore {
         incoming().diff(existing()).affectedKeys().hasOnly(['status']);
 
       allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    match /adminFcmTokens/{tokenId} {
+      allow get: if isValidId(tokenId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(tokenId) &&
+        isAdmin() &&
+        isValidAdminFcmToken(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(tokenId) &&
+        isAdmin() &&
+        isValidAdminFcmToken(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'token', 'adminName', 'deviceLabel', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(tokenId) && isAdmin();
     }
   }
 }

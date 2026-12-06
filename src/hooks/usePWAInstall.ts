@@ -101,7 +101,7 @@ export function usePWAInstall() {
       const mobileScreen = hasMatchMedia
         ? window.matchMedia('(max-width: 767px)').matches
         : false;
-      setIsMobile(mobileScreen && (isMobileUserAgent(ua) || mobileScreen));
+      setIsMobile(mobileScreen);
     };
     checkMobile();
 
@@ -205,6 +205,29 @@ export function usePWAInstall() {
     }
   }, [apkAvailable, deferredPrompt, isIOS, triggerApkDownload]);
 
+  const installPwaOnly = useCallback(async () => {
+    if (isIOS) {
+      setShowIOSGuide(true);
+      return;
+    }
+    if (deferredPrompt) {
+      try {
+        await deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          setIsInstalled(true);
+          setDeferredPrompt(null);
+          writeStorageFlag(INSTALLED_STORAGE_KEY);
+          setStatusMessage('Admin app installed on your home screen.');
+        }
+        return;
+      } catch {
+        // Fall through to guide
+      }
+    }
+    setShowAndroidFallbackGuide(true);
+  }, [deferredPrompt, isIOS]);
+
   return {
     apkUrl,
     apkAvailable,
@@ -221,6 +244,7 @@ export function usePWAInstall() {
     showAndroidFallbackGuide,
     setShowAndroidFallbackGuide,
     install,
+    installPwaOnly,
     dismiss,
   };
 }

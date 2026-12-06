@@ -331,7 +331,7 @@
         },
         "status": {
           "type": "string",
-          "enum": ["new", "contacted", "booked", "closed"]
+          "enum": ["new", "contacted", "trial_started", "completed", "booked", "closed"]
         },
         "createdAt": {
           "type": "string",
@@ -352,6 +352,48 @@
         "status",
         "createdAt"
       ]
+    },
+    "AdminFcmToken": {
+      "title": "AdminFcmToken",
+      "description": "FCM Web Push registration token belonging to an authenticated academy administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "token": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 4096
+        },
+        "deviceLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "adminName", "email", "token", "deviceLabel", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -378,6 +420,10 @@
     "/trialBookings/{bookingId}": {
       "schema": { "$ref": "#/entities/TrialBooking" },
       "description": "Free trial class booking requests created by visitors and managed strictly by admins."
+    },
+    "/adminFcmTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/AdminFcmToken" },
+      "description": "Administrator device FCM tokens restricted strictly to authenticated admins."
     }
   }
 }

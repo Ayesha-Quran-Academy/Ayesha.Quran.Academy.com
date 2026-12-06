@@ -4,6 +4,7 @@ import {
   deleteDoc,
   doc,
   getCountFromServer,
+  getDoc,
   getDocs,
   limit,
   onSnapshot,
@@ -27,6 +28,7 @@ import {
 } from './firebase';
 import { storage } from './firebaseStorage';
 import {
+  AdminFcmToken,
   BookCategory,
   BookFileType,
   BookLanguage,
@@ -506,11 +508,25 @@ export async function createTrialBooking(
 
   const path = 'trialBookings';
   let bookingId = '';
-  try {
-    const docRef = await addDoc(collection(db, path), payload);
-    bookingId = docRef.id;
-  } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, path);
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const docRef = await addDoc(collection(db, path), payload);
+      bookingId = docRef.id;
+      break;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.toLowerCase() : String(err).toLowerCase();
+      const isTransient =
+        msg.includes('unavailable') ||
+        msg.includes('network') ||
+        msg.includes('timeout') ||
+        msg.includes('aborted') ||
+        msg.includes('offline');
+      if (!isTransient || attempt === maxAttempts) {
+        handleFirestoreError(err, OperationType.CREATE, path);
+      }
+      await new Promise((resolve) => setTimeout(resolve, attempt * 900));
+    }
   }
 
   // Best-effort notification trigger for full-stack Node host (safe no-op on static GitHub Pages)
@@ -571,6 +587,79 @@ export async function updateTrialBookingStatusAdmin(
     await updateDoc(doc(db, 'trialBookings', bookingId), { status });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+// --- Admin FCM Push Notification Tokens (strictly Admin-only) ---
+export async function upsertAdminFcmToken(input: {
+  tokenId: string;
+  uid: string;
+  adminName: string;
+  email: string;
+  token: string;
+  deviceLabel: string;
+}): Promise<void> {
+  const safeTokenId = input.tokenId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!safeTokenId) {
+    throw new Error('Invalid device token ID.');
+  }
+
+  const path = `adminFcmTokens/${safeTokenId}`;
+  const docRef = doc(db, 'adminFcmTokens', safeTokenId);
+  const cleanAdminName = input.adminName.trim().slice(0, 120) || 'Academy Admin';
+  const cleanEmail = input.email.trim().slice(0, 200);
+  const cleanToken = input.token.trim().slice(0, 4096);
+  const cleanDevice = input.deviceLabel.trim().slice(0, 160) || 'Mobile Browser';
+
+  try {
+    const existingSnap = await getDoc(docRef);
+    if (!existingSnap.exists()) {
+      await setDoc(docRef, {
+        uid: input.uid,
+        adminName: cleanAdminName,
+        email: cleanEmail,
+        token: cleanToken,
+        deviceLabel: cleanDevice,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    const existingData = existingSnap.data() as Partial<AdminFcmToken> | undefined;
+    if (existingData?.uid === input.uid && existingData?.email === cleanEmail) {
+      await updateDoc(docRef, {
+        token: cleanToken,
+        adminName: cleanAdminName,
+        deviceLabel: cleanDevice,
+        updatedAt: serverTimestamp(),
+      });
+      return;
+    }
+
+    await deleteDoc(docRef);
+    await setDoc(docRef, {
+      uid: input.uid,
+      adminName: cleanAdminName,
+      email: cleanEmail,
+      token: cleanToken,
+      deviceLabel: cleanDevice,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteAdminFcmToken(tokenId: string): Promise<void> {
+  const safeTokenId = tokenId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128);
+  if (!safeTokenId) return;
+  const path = `adminFcmTokens/${safeTokenId}`;
+  try {
+    await deleteDoc(doc(db, 'adminFcmTokens', safeTokenId));
+  } catch {
+    // Best-effort cleanup on sign-out
   }
 }
 

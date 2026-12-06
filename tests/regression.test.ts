@@ -210,6 +210,31 @@ describe('Regression: Security rules, mobile header logo & production build', ()
     const rules = fs.readFileSync(path.join(rootDir, 'firestore.rules'), 'utf8');
     assert.ok(rules.includes('match /trialBookings/{bookingId}'));
     assert.ok(rules.includes('isValidTrialBooking'));
+    assert.ok(rules.includes('match /adminFcmTokens/{tokenId}'));
+    assert.ok(rules.includes('isValidAdminFcmToken'));
+    assert.ok(rules.includes("'trial_started'"));
+    assert.ok(rules.includes("'completed'"));
+  });
+
+  it('enforces local Auth persistence, Admin-only FCM tokens, Cloud Function retries, and SW push assets', () => {
+    const authCtx = fs.readFileSync(path.join(rootDir, 'src', 'contexts', 'AuthContext.tsx'), 'utf8');
+    assert.ok(authCtx.includes('browserLocalPersistence'));
+    assert.ok(authCtx.includes('setPersistence'));
+
+    const fnCode = fs.readFileSync(path.join(rootDir, 'functions', 'src', 'index.ts'), 'utf8');
+    assert.ok(fnCode.includes("getFirestore(FIRESTORE_DATABASE_ID)"));
+    assert.ok(fnCode.includes('adminFcmTokens'));
+    assert.ok(fnCode.includes('sendEachForMulticast'));
+    assert.ok(fnCode.includes('New Free Trial Booking!'));
+
+    const swCode = fs.readFileSync(path.join(rootDir, 'src', 'sw.ts'), 'utf8');
+    assert.ok(swCode.includes('onBackgroundMessage'));
+    assert.ok(swCode.includes('notificationclick'));
+    assert.ok(swCode.includes('./admin?tab=bookings'));
+
+    const distDir = path.join(rootDir, 'dist');
+    assert.equal(fs.existsSync(path.join(distDir, 'sounds', 'booking-chime.mp3')), true);
   });
 });
+
 

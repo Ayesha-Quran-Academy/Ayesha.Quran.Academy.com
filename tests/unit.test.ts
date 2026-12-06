@@ -18,6 +18,7 @@ import {
   normalizeBookingDetails,
   validateBookingForm,
 } from '../src/lib/booking';
+import { formatTrialBookingSummary } from '../src/lib/adminNotifications';
 import { filterBooks, sanitizeFileName } from '../src/lib/libraryUtils';
 import { combineVersesWithUrdu, dedupeAndSortJuzs } from '../src/lib/quranApi';
 import {
@@ -448,4 +449,56 @@ describe('Unit: AI Chatbot validation, language detection & 8-step guided bookin
     assert.equal(spamTurn.shouldSubmit, false);
   });
 });
+
+describe('Unit: Admin Booking Push Notification formatting & form contact validation', () => {
+  it('requires valid phone and email when requireContactInfo is enabled', () => {
+    const invalid = validateBookingForm(
+      {
+        studentName: 'Hamza',
+        studentAge: '10',
+        phone: 'abc',
+        email: 'bad-email',
+        country: 'UK',
+        course: 'Tajweed',
+        platform: 'Zoom',
+        preferredTime: '6 PM',
+      },
+      { requireContactInfo: true }
+    );
+    assert.equal(invalid.phone, true);
+    assert.equal(invalid.email, true);
+
+    const valid = validateBookingForm(
+      {
+        studentName: 'Hamza',
+        studentAge: '10',
+        phone: '+44 7700 900077',
+        email: 'hamza@example.com',
+        country: 'UK',
+        city: 'London',
+        course: 'Tajweed',
+        platform: 'Zoom',
+        preferredTime: '6 PM GMT',
+      },
+      { requireContactInfo: true }
+    );
+    assert.deepEqual(valid, {});
+  });
+
+  it('formats push notification title and body with name, country, phone, and preferred time', () => {
+    const summary = formatTrialBookingSummary({
+      name: 'Ayesha Ali',
+      country: 'Canada',
+      phone: '+14165550199',
+      preferredTime: '5:00 PM',
+      timezone: 'EST',
+    });
+    assert.equal(summary.title, '🎉 New Free Trial Booking!');
+    assert.match(summary.body, /Ayesha Ali/);
+    assert.match(summary.body, /Canada/);
+    assert.match(summary.body, /\+14165550199/);
+    assert.match(summary.body, /5:00 PM \(EST\)/);
+  });
+});
+
 

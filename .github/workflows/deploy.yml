@@ -63,6 +63,7 @@ jobs:
       - name: Build production PWA bundle
         env:
           VITE_ASSISTANT_FUNCTION_URL: ${{ steps.firebase_backend.outputs.assistant_url }}
+          VITE_FIREBASE_VAPID_KEY: ${{ secrets.VITE_FIREBASE_VAPID_KEY || vars.VITE_FIREBASE_VAPID_KEY }}
         run: npm run build
 
       - name: Sync Capacitor Android project

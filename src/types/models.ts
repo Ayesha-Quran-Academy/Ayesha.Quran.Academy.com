@@ -85,7 +85,13 @@ export interface QuranErrorReport {
   createdAt?: Timestamp;
 }
 
-export type TrialBookingStatus = 'new' | 'contacted' | 'booked' | 'closed';
+export type TrialBookingStatus =
+  | 'new'
+  | 'contacted'
+  | 'trial_started'
+  | 'completed'
+  | 'booked'
+  | 'closed';
 
 export interface TrialBooking {
   id: string;
@@ -101,4 +107,15 @@ export interface TrialBooking {
   timezone: string;
   status: TrialBookingStatus;
   createdAt?: Timestamp;
+}
+
+export interface AdminFcmToken {
+  id: string;
+  uid: string;
+  adminName: string;
+  email: string;
+  token: string;
+  deviceLabel: string;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
 }

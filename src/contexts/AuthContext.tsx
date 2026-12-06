@@ -47,12 +47,24 @@ function isVerifiedOwnerEmail(firebaseUser: User | null): boolean {
   );
 }
 
+let persistencePromise: Promise<void> | null = null;
+
 async function loadFirebaseRuntime() {
   const [authMod, firestoreMod, fb] = await Promise.all([
     import('firebase/auth'),
     import('firebase/firestore'),
     import('../lib/firebase'),
   ]);
+
+  if (!persistencePromise) {
+    persistencePromise = authMod
+      .setPersistence(fb.auth, authMod.browserLocalPersistence)
+      .catch(() => {
+        // Fallback to Firebase default persistence if browser blocks IndexedDB/localStorage
+      });
+  }
+  await persistencePromise;
+
   return { authMod, firestoreMod, fb };
 }
 
@@ -383,6 +395,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    try {
+      const { getCurrentDeviceTokenId } = await import('../lib/adminNotifications');
+      const { deleteAdminFcmToken } = await import('../lib/firestoreService');
+      const tokenId = await getCurrentDeviceTokenId();
+      await deleteAdminFcmToken(tokenId);
+    } catch {
+      // Non-blocking cleanup
+    }
     const { authMod, fb } = await loadFirebaseRuntime();
     await authMod.signOut(fb.auth);
     setUser(null);

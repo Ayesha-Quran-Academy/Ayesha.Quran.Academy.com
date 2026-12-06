@@ -253,6 +253,15 @@ describe('Functional: Compressed Logo & Static Assets', () => {
       assert.ok(footerHtml.includes('YouTube'));
       assert.ok(footerHtml.includes('Instagram'));
       assert.ok(footerHtml.includes('Facebook'));
+
+      const chimePath = path.join(rootDir, 'public', 'sounds', 'booking-chime.mp3');
+      assert.equal(fs.existsSync(chimePath), true, 'booking-chime.mp3 must exist');
+      const chimeSize = fs.statSync(chimePath).size;
+      assert.ok(chimeSize > 1000 && chimeSize < 25 * 1024, `Chime MP3 must be lightweight (<25KB), got ${chimeSize}`);
+
+      assert.ok(contactHtml.includes('id="student-phone"'));
+      assert.ok(contactHtml.includes('id="student-email"'));
+      assert.ok(contactHtml.includes('id="student-city"'));
     } finally {
       if (originalWindow === undefined) {
         delete (globalThis as { window?: unknown }).window;
@@ -262,4 +271,5 @@ describe('Functional: Compressed Logo & Static Assets', () => {
     }
   });
 });
+
 
